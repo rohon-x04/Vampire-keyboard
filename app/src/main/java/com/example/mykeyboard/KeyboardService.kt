@@ -20,6 +20,9 @@ import android.widget.Toast
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
 import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
+import android.media.AudioManager
 import java.io.File
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -82,6 +85,11 @@ class KeyboardService : InputMethodService() {
         listOf("#1F1606", "#3D2E0D", "#2D2209", "#D97706", "#FFF7E0")  // Gold
     )
     private var theme = 0
+    private var capsLock = false
+    private var lastShift = 0L
+    private var lastSpace = 0L
+    private val prefs by lazy { getSharedPreferences("kb", MODE_PRIVATE) }
+    private fun on(name: String) = prefs.getBoolean(name, name == "vibrate" || name == "autocap")
     private var hasPicture = false
     private var panel = 0 // 0 letters, 1 emoji, 2 clipboard
     private val clips = mutableListOf<String>() // kept in memory only
@@ -127,8 +135,9 @@ class KeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        shift = false
+        capsLock = false
         symbols = false
+        autoCaps()
         panel = 0
         draw()
     }
@@ -159,6 +168,7 @@ class KeyboardService : InputMethodService() {
         key(tools, "▶") { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT) }
         key(tools, "All") { currentInputConnection?.performContextMenuAction(android.R.id.selectAll) }
         key(tools, "Copy") { currentInputConnection?.performContextMenuAction(android.R.id.copy) }
+        key(tools, "🧰") { panel = if (panel == 3) 0 else 3; draw() }
         key(tools, "Paste") { currentInputConnection?.performContextMenuAction(android.R.id.paste) }
         if (panel == 1) {
             emojis.forEach { line ->
@@ -182,17 +192,28 @@ class KeyboardService : InputMethodService() {
             key(last, "Clear") { clips.clear(); draw() }
             return
         }
+        if (panel == 3) { toolPanel(); return }
+        if (on("numbers") && !symbols) {
+            val numbers = newRow()
+            "1234567890".forEach { n -> key(numbers, n.toString()) { currentInputConnection?.commitText(n.toString(), 1) } }
+        }
         val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*\"':;!?")
                    else if (shift) languages[lang].shifted else languages[lang].rows
         rows.forEachIndexed { i, chars ->
             val row = newRow()
             if (i == 1) row.setPadding(dp(12), 0, dp(12), 0)
-            if (i == 2) key(row, if (shift) "⬆" else "⇧", 1.5f) { shift = !shift; draw() }
+            if (i == 2) key(row, if (capsLock) "⇪" else if (shift) "⬆" else "⇧", 1.5f) {
+                val now = System.currentTimeMillis()
+                capsLock = !capsLock && shift && now - lastShift < 400
+                shift = capsLock || !shift
+                lastShift = now
+                draw()
+            }
             chars.forEach { c ->
                 val shown = c
                 key(row, shown.toString()) {
                     currentInputConnection?.commitText(styled(shown), 1)
-                    if (shift) { shift = false; draw() }
+                    if (!capsLock) { val was = shift; autoCaps(); if (was != shift) draw() }
                 }
             }
             if (i == 2) key(row, "⌫", 1.5f) { backspace() }
@@ -200,7 +221,7 @@ class KeyboardService : InputMethodService() {
         val bottom = newRow()
         key(bottom, if (symbols) "ABC" else "?123", 1.5f) { symbols = !symbols; draw() }
         key(bottom, ",") { currentInputConnection?.commitText(",", 1) }
-        key(bottom, "space", 4f) { currentInputConnection?.commitText(" ", 1) }
+        key(bottom, "space", 4f) { space() }
         key(bottom, ".") { currentInputConnection?.commitText(".", 1) }
         key(bottom, "⏎", 1.5f) { sendKeyChar('\n') }
     }
@@ -209,9 +230,9 @@ class KeyboardService : InputMethodService() {
 
     private fun key(row: LinearLayout, label: String, weight: Float = 1f, action: () -> Unit) {
         val inToolbar = root.indexOfChild(row) < 2
-        val special = label in listOf("⇧", "⬆", "⌫", "?123", "ABC") || inToolbar
+        val special = label in listOf("⇧", "⬆", "⇪", "⌫", "?123", "ABC") || inToolbar
         val fill = when {
-            label == "⏎" || label == "⬆" || label == "Translate" -> color(3)
+            label == "⏎" || label == "⬆" || label == "⇪" || label == "Translate" -> color(3)
             special -> color(2)
             else -> color(1)
         }
@@ -227,12 +248,14 @@ class KeyboardService : InputMethodService() {
             setTextColor(if (fill == color(3)) Color.WHITE else color(4))
             background = RippleDrawable(ColorStateList.valueOf(0x55888888), shape, null)
             setOnClickListener {
-                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (on("vibrate")) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (on("sound")) getSystemService(AudioManager::class.java)
+                    .playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD, 0.6f)
                 action()
             }
         }
         if (label == "⌫") holdToRepeat(view, action)
-        row.addView(view, LinearLayout.LayoutParams(0, dp(if (inToolbar) 36 else 50), weight)
+        row.addView(view, LinearLayout.LayoutParams(0, dp(if (inToolbar) 36 else prefs.getInt("height", 50)), weight)
             .apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
     }
 
@@ -251,6 +274,101 @@ class KeyboardService : InputMethodService() {
                 view.removeCallbacks(repeat)
             false
         }
+    }
+
+    private fun autoCaps() {
+        val type = currentInputEditorInfo?.inputType ?: 0
+        shift = capsLock || (on("autocap") && !isPassword() &&
+            (currentInputConnection?.getCursorCapsMode(type) ?: 0) != 0)
+    }
+
+    private fun space() {
+        val input = currentInputConnection ?: return
+        val now = System.currentTimeMillis()
+        val before = input.getTextBeforeCursor(2, 0)?.toString() ?: ""
+        if (on("period") && !isPassword() && now - lastSpace < 500 &&
+            before.length == 2 && before[0].isLetterOrDigit() && before[1] == ' ') {
+            input.deleteSurroundingText(1, 0)
+            input.commitText(". ", 1)
+        } else input.commitText(" ", 1)
+        lastSpace = now
+        val was = shift
+        autoCaps()
+        if (was != shift) draw()
+    }
+
+    // Changes the selected text, or the text before the cursor
+    private fun change(edit: (String) -> String) {
+        val input = currentInputConnection ?: return
+        val text = currentText()
+        if (text.isEmpty()) return
+        input.beginBatchEdit()
+        if (input.getSelectedText(0).isNullOrEmpty()) input.deleteSurroundingText(text.length, 0)
+        input.commitText(edit(text), 1)
+        input.endBatchEdit()
+    }
+
+    private fun deleteWord() {
+        val input = currentInputConnection ?: return
+        if (!input.getSelectedText(0).isNullOrEmpty()) { input.commitText("", 1); return }
+        val before = input.getTextBeforeCursor(100, 0)?.toString() ?: return
+        val trimmed = before.trimEnd()
+        val start = trimmed.indexOfLast { it.isWhitespace() } + 1
+        input.deleteSurroundingText(before.length - start, 0)
+    }
+
+    private fun insertNow(pattern: String) {
+        currentInputConnection?.commitText(SimpleDateFormat(pattern, Locale.getDefault()).format(Date()), 1)
+    }
+
+    // Works out a sum typed before the cursor, such as 12+5*2
+    private fun calculate() {
+        val before = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString() ?: return
+        val sum = Regex("[0-9.+\\-*/ ]+$").find(before)?.value?.trim() ?: return
+        val tokens = Regex("[0-9.]+|[+\\-*/]").findAll(sum).map { it.value }.toList()
+        var i = 0
+        fun number(): Double = if (tokens[i] == "-") { i++; -number() } else tokens[i++].toDouble()
+        fun term(): Double {
+            var v = number()
+            while (i < tokens.size && (tokens[i] == "*" || tokens[i] == "/"))
+                v = if (tokens[i++] == "*") v * number() else v / number()
+            return v
+        }
+        val result = runCatching {
+            var v = term()
+            while (i < tokens.size) v = if (tokens[i++] == "+") v + term() else v - term()
+            v
+        }.getOrNull()
+        if (result == null || !result.isFinite()) { toast("Can't calculate that"); return }
+        val shown = if (result % 1.0 == 0.0) result.toLong().toString() else result.toString()
+        currentInputConnection?.commitText("=$shown", 1)
+    }
+
+    private fun toolPanel() {
+        fun menu(id: Int) { currentInputConnection?.performContextMenuAction(id) }
+        fun row(vararg items: Pair<String, () -> Unit>) {
+            val r = newRow()
+            items.forEach { (label, action) -> key(r, label, 1f, action) }
+        }
+        fun toggle(label: String, name: String): Pair<String, () -> Unit> =
+            (if (on(name)) "✓ $label" else label) to {
+                prefs.edit().putBoolean(name, !on(name)).apply(); draw()
+            }
+        row("Undo" to { menu(android.R.id.undo) }, "Redo" to { menu(android.R.id.redo) },
+            "Cut" to { menu(android.R.id.cut) }, "Del word" to { deleteWord() })
+        row("Home" to { sendDownUpKeyEvents(KeyEvent.KEYCODE_MOVE_HOME) },
+            "End" to { sendDownUpKeyEvents(KeyEvent.KEYCODE_MOVE_END) },
+            "Date" to { insertNow("dd/MM/yyyy") }, "Time" to { insertNow("hh:mm a") })
+        row("UPPER" to { change { it.uppercase() } }, "lower" to { change { it.lowercase() } },
+            "Title" to { change { t -> Regex("\\S+").replace(t) { m -> m.value.replaceFirstChar { it.uppercase() } } } },
+            "Count" to { val t = currentText(); toast("${t.split(Regex("\\s+")).count { it.isNotEmpty() }} words, ${t.length} characters") })
+        row("= Calc" to { calculate() }, toggle("Numbers", "numbers"), toggle("Sound", "sound"), toggle("Vibrate", "vibrate"))
+        row(toggle("Auto caps", "autocap"), toggle(". space", "period"),
+            "Height ${prefs.getInt("height", 50)}" to {
+                val h = prefs.getInt("height", 50)
+                prefs.edit().putInt("height", if (h >= 58) 42 else h + 8).apply(); draw()
+            },
+            "ABC" to { panel = 0; draw() })
     }
 
     private fun styled(c: Char): String {

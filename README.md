@@ -14,6 +14,10 @@ An Android keyboard written in Kotlin.
 - Clipboard history (last 5 items, kept in memory)
 - Cursor keys, select all, copy, paste
 
+- Tools panel: undo, redo, cut, delete word, home, end, date, time, calculator, UPPER, lower, Title, word count
+- Settings: number row, key sound, vibration, auto caps, double-space full stop, key height
+- Caps lock (double-tap shift)
+
 ## Build
 1. Open this folder in Android Studio and let it sync.
 2. Run it on a device with Android 8.0 or newer.
