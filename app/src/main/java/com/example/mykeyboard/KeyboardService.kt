@@ -23,6 +23,8 @@ import java.util.Locale
 import java.util.Date
 import java.text.SimpleDateFormat
 import android.media.AudioManager
+import android.util.Base64
+import java.security.SecureRandom
 import java.io.File
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -83,6 +85,26 @@ class KeyboardService : InputMethodService() {
         listOf("#04201F", "#0E3B39", "#092C2B", "#14B8A6", "#FFFFFF"), // Ocean
         listOf("#2A0F1C", "#4A1D33", "#381527", "#EC4899", "#FFFFFF"), // Pink
         listOf("#1F1606", "#3D2E0D", "#2D2209", "#D97706", "#FFF7E0")  // Gold
+        ,listOf("#190909", "#421919", "#2C1010", "#C81C1C", "#FFFFFF")
+        ,listOf("#191109", "#422D19", "#2C1E10", "#C8721C", "#FFFFFF")
+        ,listOf("#191909", "#424219", "#2C2C10", "#C8C81C", "#FFFFFF")
+        ,listOf("#111909", "#2D4219", "#1E2C10", "#72C81C", "#FFFFFF")
+        ,listOf("#091909", "#194219", "#102C10", "#1CC81C", "#FFFFFF")
+        ,listOf("#091911", "#19422D", "#102C1E", "#1CC872", "#FFFFFF")
+        ,listOf("#091919", "#194242", "#102C2C", "#1CC8C8", "#FFFFFF")
+        ,listOf("#091119", "#192D42", "#101E2C", "#1C72C8", "#FFFFFF")
+        ,listOf("#090919", "#191942", "#10102C", "#1C1CC8", "#FFFFFF")
+        ,listOf("#110919", "#2D1942", "#1E102C", "#721CC8", "#FFFFFF")
+        ,listOf("#190919", "#421942", "#2C102C", "#C81CC8", "#FFFFFF")
+        ,listOf("#190911", "#42192D", "#2C101E", "#C81C72", "#FFFFFF")
+        ,listOf("#F6E4DE", "#FFFFFF", "#E8C5BA", "#B23F19", "#16181D")
+        ,listOf("#F6F6DE", "#FFFFFF", "#E8E8BA", "#B2B219", "#16181D")
+        ,listOf("#E4F6DE", "#FFFFFF", "#C5E8BA", "#3FB219", "#16181D")
+        ,listOf("#DEF6EA", "#FFFFFF", "#BAE8D1", "#19B266", "#16181D")
+        ,listOf("#DEF0F6", "#FFFFFF", "#BADCE8", "#198CB2", "#16181D")
+        ,listOf("#DEDEF6", "#FFFFFF", "#BABAE8", "#1919B2", "#16181D")
+        ,listOf("#F0DEF6", "#FFFFFF", "#DCBAE8", "#8C19B2", "#16181D")
+        ,listOf("#F6DEEA", "#FFFFFF", "#E8BAD1", "#B21966", "#16181D")
     )
     private var theme = 0
     private var capsLock = false
@@ -157,8 +179,7 @@ class KeyboardService : InputMethodService() {
         key(bar, "Translate", 2f) { translate() }
         key(bar, "🔊") { speak() }
         key(bar, "🎨") {
-            theme = (theme + 1) % themes.size
-            getSharedPreferences("kb", MODE_PRIVATE).edit().putInt("theme", theme).apply()
+            panel = if (panel == 4) 0 else 4
             draw()
         }
         val tools = newRow()
@@ -197,6 +218,9 @@ class KeyboardService : InputMethodService() {
             val numbers = newRow()
             "1234567890".forEach { n -> key(numbers, n.toString()) { currentInputConnection?.commitText(n.toString(), 1) } }
         }
+        if (panel == 4) { themePanel(); return }
+        if (panel == 5) { extraPanel(); return }
+        if (panel == 6) { symbolPanel(); return }
         val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*\"':;!?")
                    else if (shift) languages[lang].shifted else languages[lang].rows
         rows.forEachIndexed { i, chars ->
@@ -369,6 +393,78 @@ class KeyboardService : InputMethodService() {
                 prefs.edit().putInt("height", if (h >= 58) 42 else h + 8).apply(); draw()
             },
             "ABC" to { panel = 0; draw() })
+        row("More tools ➜" to { panel = 5; draw() })
+    }
+
+    private var symbolSet = ""
+
+    private fun themePanel() {
+        themes.indices.chunked(7).forEach { line ->
+            val r = newRow()
+            line.forEach { n ->
+                key(r, if (n == theme) "✓" else "${n + 1}") {
+                    theme = n
+                    prefs.edit().putInt("theme", n).apply()
+                    draw()
+                }
+                // Each button previews its own theme
+                r.getChildAt(r.childCount - 1).apply {
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor(themes[n][3])); cornerRadius = dp(8).toFloat()
+                    }
+                    (this as TextView).setTextColor(Color.WHITE)
+                }
+            }
+        }
+        key(newRow(), "ABC") { panel = 0; draw() }
+    }
+
+    private fun symbolPanel() {
+        symbolSet.split(" ").chunked(5).forEach { line ->
+            val r = newRow()
+            line.forEach { item -> key(r, item) { currentInputConnection?.commitText(item, 1) } }
+        }
+        key(newRow(), "ABC") { panel = 0; draw() }
+    }
+
+    private fun insert(text: String) { currentInputConnection?.commitText(text, 1) }
+
+    private fun extraPanel() {
+        fun row(vararg items: Pair<String, () -> Unit>) {
+            val r = newRow()
+            items.forEach { (label, action) -> key(r, label, 1f, action) }
+        }
+        fun show(label: String, set: String): Pair<String, () -> Unit> =
+            label to { symbolSet = set; panel = 6; draw() }
+        fun edit(label: String, block: (String) -> String): Pair<String, () -> Unit> = label to { change(block) }
+        fun combine(text: String, mark: String) = text.map { "$it$mark" }.joinToString("")
+        val morse = ".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --..".split(" ")
+
+        row(show("Kaomoji", "^_^ ¯\\_(ツ)_/¯ (╥_╥) (ง'̀-'́)ง ʕ•ᴥ•ʔ (¬_¬) (•‿•) (◕‿◕) ಠ_ಠ (>_<)"),
+            show("Currency", "₹ ৳ $ € £ ¥ ₩ ₽ ₿ ¢"),
+            show("Math", "± × ÷ ≠ ≈ ≤ ≥ √ ∞ π"),
+            show("Arrows", "← → ↑ ↓ ↔ ⇐ ⇒ ⇑ ⇓ ➤"))
+        row(edit("Reverse") { t -> StringBuilder(t).reverse().toString() },
+            edit("S̶t̶r̶i̶k̶e̶") { combine(it, "\u0336") },
+            edit("U̲n̲d̲e̲r̲") { combine(it, "\u0332") },
+            edit("S p a c e") { it.toList().joinToString(" ") })
+        row(edit("Morse") { t -> t.lowercase().map { c -> if (c in 'a'..'z') morse[c - 'a'] else if (c == ' ') "/" else c.toString() }.joinToString(" ") },
+            edit("Binary") { t -> t.toByteArray().joinToString(" ") { (it.toInt() and 255).toString(2).padStart(8, '0') } },
+            edit("B64 ↑") { Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP) },
+            edit("B64 ↓") { t -> runCatching { String(Base64.decode(t.trim(), Base64.DEFAULT)) }.getOrDefault(t) })
+        row(edit("Sort lines") { it.lines().sorted().joinToString("\n") },
+            edit("Unique") { it.lines().distinct().joinToString("\n") },
+            edit("Clean") { it.trim().replace(Regex(" +"), " ") },
+            edit("snake_case") { it.trim().lowercase().replace(Regex("\\s+"), "_") })
+        row(edit("#Tags") { t -> t.trim().split(Regex("\\s+")).joinToString(" ") { "#" + it.removePrefix("#") } },
+            "Password" to {
+                val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#%&*"
+                val random = SecureRandom()
+                insert((1..16).map { chars[random.nextInt(chars.length)] }.joinToString(""))
+            },
+            "Random" to { insert((1..100).random().toString()) },
+            "Coin" to { insert(listOf("Heads", "Tails").random()) })
+        row("ABC" to { panel = 0; draw() })
     }
 
     private fun styled(c: Char): String {

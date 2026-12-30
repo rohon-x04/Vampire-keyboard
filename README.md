@@ -9,7 +9,7 @@ An Android keyboard written in Kotlin.
 - 12 Unicode font styles (English letters only)
 - Translator (Google ML Kit, on device; not for Punjabi)
 - Text to voice (uses the voices installed on your phone)
-- 8 themes and a custom background picture
+- 28 themes and a custom background picture
 - Emoji panel
 - Clipboard history (last 5 items, kept in memory)
 - Cursor keys, select all, copy, paste
@@ -17,6 +17,8 @@ An Android keyboard written in Kotlin.
 - Tools panel: undo, redo, cut, delete word, home, end, date, time, calculator, UPPER, lower, Title, word count
 - Settings: number row, key sound, vibration, auto caps, double-space full stop, key height
 - Caps lock (double-tap shift)
+
+- More tools: kaomoji, currency, math and arrow panels, reverse, strikethrough, underline, spaced text, Morse, binary, Base64 encode and decode, sort lines, unique lines, clean spaces, snake_case, hashtags, password, random number, coin flip
 
 ## Build
 1. Open this folder in Android Studio and let it sync.
@@ -31,7 +33,7 @@ An Android keyboard written in Kotlin.
 | →xx | Translation target language |
 | Translate | Translate selected text, or text before the cursor |
 | 🔊 | Read the text aloud |
-| 🎨 | Next theme |
+| 🎨 | Theme picker |
 | 😀 / 📋 | Emoji / clipboard history |
 
 ## Privacy
