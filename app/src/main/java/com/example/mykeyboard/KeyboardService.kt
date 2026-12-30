@@ -1,0 +1,348 @@
+package com.example.mykeyboard
+
+import android.graphics.Color
+import android.inputmethodservice.InputMethodService
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.TextView
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.KeyEvent
+import android.content.ClipboardManager
+import android.widget.LinearLayout
+import android.speech.tts.TextToSpeech
+import android.text.InputType
+import android.widget.Toast
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
+import java.util.Locale
+import java.io.File
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
+
+// To add a language: code, label, 3 normal rows, 3 shifted rows
+class Lang(val code: String, val label: String, val rows: List<String>, val shifted: List<String> = rows.map { it.uppercase() })
+
+private val qwerty = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+private val languages = listOf(
+    Lang("en", "English", qwerty),
+    Lang("hi", "हिन्दी", listOf("ौैाीूबहगदजड", "ोे्िुपरकतचट", "ंमनवलसय"), listOf("औऐआईऊभङघधझढ", "ओएअइउफऱखथछठ", "ँणऋशषळञ")),
+    Lang("bn", "বাংলা", listOf("ৌৈাীূবহগদজড", "োে্িুপরকতচট", "ংমনবলসয়"), listOf("ঔঐআঈঊভঙঘধঝঢ", "ওএঅইউফড়খথছঠ", "ঁণঋশষৎঞ")),
+    Lang("pa", "ਪੰਜਾਬੀ", listOf("ੌੈਾੀੂਬਹਗਦਜਡ", "ੋੇ੍ਿੁਪਰਕਤਚਟ", "ੰਮਨਵਲਸਯ"), listOf("ਔਐਆਈਊਭਙਘਧਝਢ", "ਓਏਅਇਉਫੜਖਥਛਠ", "ਂਣੱਸ਼ਖ਼ਜ਼ਞ")),
+    Lang("ur", "اردو", listOf("قوعرتےءیہپ", "اسدفگحجکل", "زشچطبنم"), listOf("ْؤٰڑٹَئِۃُ", "آصڈًغھضخٗ", "ذژثظںٍّ")),
+    Lang("ar", "العربية", listOf("ضصثقفغعهخحج", "شسيبلاتنمكط", "ئءؤرىةوزظ"), listOf("َُِّْٰ؟،؛ـ!", "أإآلاذدپچگ", "ًٌٍ«»")),
+    Lang("ru", "Русский", listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")),
+    Lang("es", "Español", listOf("qwertyuiop", "asdfghjklñ", "zxcvbnm")),
+    Lang("fr", "Français", listOf("azertyuiop", "qsdfghjklm", "wxcvbn"))
+)
+private val targets = listOf("en", "hi", "bn", "ur", "ar", "ru", "es", "fr", "de", "ta", "te", "mr", "gu", "kn", "zh", "ja", "ko", "pt")
+
+// Fills the keyboard with the picture without stretching it
+class CropDrawable(private val bitmap: Bitmap) : Drawable() {
+    override fun draw(canvas: Canvas) {
+        if (bounds.isEmpty) return
+        val scale = maxOf(bounds.width().toFloat() / bitmap.width, bounds.height().toFloat() / bitmap.height)
+        val w = (bounds.width() / scale).toInt()
+        val h = (bounds.height() / scale).toInt()
+        val x = (bitmap.width - w) / 2
+        val y = (bitmap.height - h) / 2
+        canvas.drawBitmap(bitmap, Rect(x, y, x + w, y + h), bounds, null)
+    }
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(filter: ColorFilter?) {}
+    @Deprecated("Required by Drawable")
+    override fun getOpacity() = PixelFormat.OPAQUE
+}
+
+// Unicode start points for A and a
+private val fonts = listOf("𝐁𝐨𝐥𝐝" to (0x1D400 to 0x1D41A), "𝑩𝑰" to (0x1D468 to 0x1D482),
+    "𝓢𝓬𝓻" to (0x1D4D0 to 0x1D4EA), "𝕱𝖗𝖆" to (0x1D56C to 0x1D586), "𝖲𝖺𝗇𝗌" to (0x1D5A0 to 0x1D5BA),
+    "𝗦𝗕" to (0x1D5D4 to 0x1D5EE), "𝘚𝘐" to (0x1D608 to 0x1D622), "𝙎𝘽𝙄" to (0x1D63C to 0x1D656),
+    "𝙼𝚘𝚗𝚘" to (0x1D670 to 0x1D68A), "Ｗｉｄｅ" to (0xFF21 to 0xFF41), "Ⓒⓘⓡ" to (0x24B6 to 0x24D0))
+
+class KeyboardService : InputMethodService() {
+    // Theme: background, key, special key, accent, text
+    private val themes = listOf(
+        listOf("#12080A", "#2B1418", "#1E0D11", "#C62842", "#FFFFFF"), // Vampire
+        listOf("#0F1115", "#252932", "#191C23", "#4C8DFF", "#FFFFFF"), // Midnight
+        listOf("#E8EAEF", "#FFFFFF", "#CDD2DC", "#2563EB", "#16181D"), // Light
+        listOf("#000000", "#161616", "#0C0C0C", "#00A86B", "#FFFFFF")  // AMOLED
+        ,listOf("#1B1033", "#33215C", "#261845", "#A855F7", "#FFFFFF"), // Purple
+        listOf("#04201F", "#0E3B39", "#092C2B", "#14B8A6", "#FFFFFF"), // Ocean
+        listOf("#2A0F1C", "#4A1D33", "#381527", "#EC4899", "#FFFFFF"), // Pink
+        listOf("#1F1606", "#3D2E0D", "#2D2209", "#D97706", "#FFF7E0")  // Gold
+    )
+    private var theme = 0
+    private var hasPicture = false
+    private var panel = 0 // 0 letters, 1 emoji, 2 clipboard
+    private val clips = mutableListOf<String>() // kept in memory only
+    private val emojis = listOf("😀 😂 🤣 😊 😍 😘 😎 🤔", "😢 😭 😡 🥺 😴 🤯 🥳 😇",
+        "👍 👎 👏 🙏 💪 👀 🤝 ✌️", "❤️ 💔 🔥 ✨ 🎉 🚀 👑 🌹")
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
+        val clip = getSystemService(ClipboardManager::class.java).primaryClip
+        // Skip anything marked sensitive, such as copied passwords
+        val sensitive = clip?.description?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
+        val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+        if (!sensitive && !isPassword() && !text.isNullOrBlank()) {
+            clips.remove(text)
+            clips.add(0, text)
+            if (clips.size > 5) clips.removeAt(clips.lastIndex)
+        }
+    }
+    private fun color(i: Int) = Color.parseColor(themes[theme][i])
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private var shift = false
+    private var symbols = false
+    private var style = 0 // 0 normal, 1 small caps, 2+ fonts
+    private var lang = 0
+    private var target = 1
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private val smallCaps = "ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ"
+
+    private lateinit var root: LinearLayout
+
+    override fun onCreateInputView(): View {
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setOnApplyWindowInsetsListener { v, insets ->
+                @Suppress("DEPRECATION")
+                v.setPadding(dp(3), dp(6), dp(3), dp(6) + insets.systemWindowInsetBottom)
+                insets
+            }
+        }
+        draw()
+        return root
+    }
+
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        shift = false
+        symbols = false
+        panel = 0
+        draw()
+    }
+
+    private fun draw() {
+        root.removeAllViews()
+        val picture = File(filesDir, "background")
+        val bitmap = if (picture.exists()) BitmapFactory.decodeFile(picture.path,
+            BitmapFactory.Options().apply { inSampleSize = 2 }) else null
+        hasPicture = bitmap != null
+        if (bitmap == null) root.setBackgroundColor(color(0)) else root.background = CropDrawable(bitmap)
+        val bar = newRow()
+        key(bar, languages[lang].label, 2f) { lang = (lang + 1) % languages.size; shift = false; draw() }
+        val fontName = when (style) { 0 -> "Aa"; 1 -> "ᴀᴀ"; else -> fonts[style - 2].first }
+        key(bar, fontName, 1.5f) { style = (style + 1) % (fonts.size + 2); draw() }
+        key(bar, "→" + targets[target], 1.5f) { target = (target + 1) % targets.size; draw() }
+        key(bar, "Translate", 2f) { translate() }
+        key(bar, "🔊") { speak() }
+        key(bar, "🎨") {
+            theme = (theme + 1) % themes.size
+            getSharedPreferences("kb", MODE_PRIVATE).edit().putInt("theme", theme).apply()
+            draw()
+        }
+        val tools = newRow()
+        key(tools, if (panel == 1) "ABC" else "😀") { panel = if (panel == 1) 0 else 1; draw() }
+        key(tools, if (panel == 2) "ABC" else "📋") { panel = if (panel == 2) 0 else 2; draw() }
+        key(tools, "◀") { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT) }
+        key(tools, "▶") { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        key(tools, "All") { currentInputConnection?.performContextMenuAction(android.R.id.selectAll) }
+        key(tools, "Copy") { currentInputConnection?.performContextMenuAction(android.R.id.copy) }
+        key(tools, "Paste") { currentInputConnection?.performContextMenuAction(android.R.id.paste) }
+        if (panel == 1) {
+            emojis.forEach { line ->
+                val row = newRow()
+                line.split(" ").forEach { e -> key(row, e) { currentInputConnection?.commitText(e, 1) } }
+            }
+            val last = newRow()
+            key(last, "ABC") { panel = 0; draw() }
+            key(last, "space", 3f) { currentInputConnection?.commitText(" ", 1) }
+            key(last, "⌫") { backspace() }
+            return
+        }
+        if (panel == 2) {
+            if (clips.isEmpty()) key(newRow(), "Nothing copied yet") {}
+            val visible = if (isPassword()) emptyList<String>() else clips
+            visible.forEach { clip ->
+                key(newRow(), clip.replace("\n", " ").take(35)) { currentInputConnection?.commitText(clip, 1) }
+            }
+            val last = newRow()
+            key(last, "ABC") { panel = 0; draw() }
+            key(last, "Clear") { clips.clear(); draw() }
+            return
+        }
+        val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*\"':;!?")
+                   else if (shift) languages[lang].shifted else languages[lang].rows
+        rows.forEachIndexed { i, chars ->
+            val row = newRow()
+            if (i == 1) row.setPadding(dp(12), 0, dp(12), 0)
+            if (i == 2) key(row, if (shift) "⬆" else "⇧", 1.5f) { shift = !shift; draw() }
+            chars.forEach { c ->
+                val shown = c
+                key(row, shown.toString()) {
+                    currentInputConnection?.commitText(styled(shown), 1)
+                    if (shift) { shift = false; draw() }
+                }
+            }
+            if (i == 2) key(row, "⌫", 1.5f) { backspace() }
+        }
+        val bottom = newRow()
+        key(bottom, if (symbols) "ABC" else "?123", 1.5f) { symbols = !symbols; draw() }
+        key(bottom, ",") { currentInputConnection?.commitText(",", 1) }
+        key(bottom, "space", 4f) { currentInputConnection?.commitText(" ", 1) }
+        key(bottom, ".") { currentInputConnection?.commitText(".", 1) }
+        key(bottom, "⏎", 1.5f) { sendKeyChar('\n') }
+    }
+
+    private fun newRow() = LinearLayout(this).also { root.addView(it) }
+
+    private fun key(row: LinearLayout, label: String, weight: Float = 1f, action: () -> Unit) {
+        val inToolbar = root.indexOfChild(row) < 2
+        val special = label in listOf("⇧", "⬆", "⌫", "?123", "ABC") || inToolbar
+        val fill = when {
+            label == "⏎" || label == "⬆" || label == "Translate" -> color(3)
+            special -> color(2)
+            else -> color(1)
+        }
+        val shape = GradientDrawable().apply {
+            setColor(if (hasPicture) (fill and 0x00FFFFFF) or (0xB0 shl 24) else fill)
+            cornerRadius = dp(if (inToolbar) 18 else 8).toFloat()
+        }
+        val view = TextView(this).apply {
+            text = label
+            gravity = Gravity.CENTER
+            maxLines = 1
+            textSize = if (inToolbar) 13f else if (label.length > 2) 15f else 21f
+            setTextColor(if (fill == color(3)) Color.WHITE else color(4))
+            background = RippleDrawable(ColorStateList.valueOf(0x55888888), shape, null)
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                action()
+            }
+        }
+        if (label == "⌫") holdToRepeat(view, action)
+        row.addView(view, LinearLayout.LayoutParams(0, dp(if (inToolbar) 36 else 50), weight)
+            .apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
+    }
+
+    // Holding delete keeps deleting
+    private fun holdToRepeat(view: View, action: () -> Unit) {
+        val repeat = object : Runnable {
+            override fun run() {
+                if (!view.isPressed || !view.isAttachedToWindow) return
+                action()
+                view.postDelayed(this, 50)
+            }
+        }
+        view.setOnLongClickListener { view.post(repeat); true }
+        view.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL)
+                view.removeCallbacks(repeat)
+            false
+        }
+    }
+
+    private fun styled(c: Char): String {
+        if (style == 1 && c in 'a'..'z') return smallCaps[c - 'a'].toString()
+        if (style >= 2) {
+            val (upper, lower) = fonts[style - 2].second
+            if (c in 'A'..'Z') return String(Character.toChars(upper + (c - 'A')))
+            if (c in 'a'..'z') return String(Character.toChars(lower + (c - 'a')))
+        }
+        return c.toString()
+    }
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+    private fun isPassword(): Boolean {
+        val type = currentInputEditorInfo?.inputType ?: return false
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        return when (type and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
+    }
+
+    // Selected text, or else the text before the cursor (up to 500 characters)
+    private fun currentText(): String {
+        val input = currentInputConnection ?: return ""
+        if (isPassword()) return ""
+        val selected = input.getSelectedText(0)?.toString()
+        return if (selected.isNullOrEmpty()) input.getTextBeforeCursor(500, 0)?.toString() ?: "" else selected
+    }
+
+    private fun translate() {
+        val text = currentText()
+        val from = languages[lang].code
+        val to = targets[target]
+        if (text.isBlank()) return
+        if (from == "pa") { toast("Punjabi translation is not supported"); return }
+        if (from == to) { toast("Pick a different target language"); return }
+        val translator = Translation.getClient(
+            TranslatorOptions.Builder().setSourceLanguage(from).setTargetLanguage(to).build())
+        toast("Translating (first use downloads a model)")
+        translator.downloadModelIfNeeded()
+            .onSuccessTask { translator.translate(text) }
+            .addOnSuccessListener { result ->
+                if (currentText() == text) {
+                    val input = currentInputConnection
+                    input?.beginBatchEdit()
+                    if (input?.getSelectedText(0).isNullOrEmpty()) input?.deleteSurroundingText(text.length, 0)
+                    input?.commitText(result, 1)
+                    input?.endBatchEdit()
+                }
+            }
+            .addOnFailureListener { toast("Translation failed. Check your internet.") }
+            .addOnCompleteListener { translator.close() }
+    }
+
+    private fun speak() {
+        val text = currentText()
+        val engine = tts ?: return
+        if (text.isBlank() || !ttsReady) return
+        // Pick the voice from the script, so translated text is read correctly
+        val code = when (Character.UnicodeScript.of(text.trim().codePointAt(0))) {
+            Character.UnicodeScript.DEVANAGARI -> "hi"
+            Character.UnicodeScript.BENGALI -> "bn"
+            Character.UnicodeScript.GURMUKHI -> "pa"
+            Character.UnicodeScript.ARABIC -> if (languages[lang].code == "ar" || targets[target] == "ar") "ar" else "ur"
+            Character.UnicodeScript.CYRILLIC -> "ru"
+            else -> languages[lang].code
+        }
+        if (engine.setLanguage(Locale(code)) < TextToSpeech.LANG_AVAILABLE) toast("Install a voice for this language")
+        else engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kb")
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        getSystemService(ClipboardManager::class.java).addPrimaryClipChangedListener(clipListener)
+        theme = getSharedPreferences("kb", MODE_PRIVATE).getInt("theme", 0)
+        tts = TextToSpeech(this) { ttsReady = it == TextToSpeech.SUCCESS }
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        getSystemService(ClipboardManager::class.java).removePrimaryClipChangedListener(clipListener)
+        super.onDestroy()
+    }
+
+    private fun backspace() {
+        val input = currentInputConnection ?: return
+        if (input.getSelectedText(0).isNullOrEmpty()) input.deleteSurroundingTextInCodePoints(1, 0)
+        else input.commitText("", 1)
+    }
+}

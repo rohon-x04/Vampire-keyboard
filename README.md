@@ -1,0 +1,36 @@
+# Vampire Keyboard
+
+An Android keyboard written in Kotlin.
+
+> Early version: not yet tested.
+
+## Features
+- Layouts: English, Hindi, Bengali, Punjabi, Urdu, Arabic, Russian, Spanish, French
+- 12 Unicode font styles (English letters only)
+- Translator (Google ML Kit, on device; not for Punjabi)
+- Text to voice (uses the voices installed on your phone)
+- 8 themes and a custom background picture
+- Emoji panel
+- Clipboard history (last 5 items, kept in memory)
+- Cursor keys, select all, copy, paste
+
+## Build
+1. Open this folder in Android Studio and let it sync.
+2. Run it on a device with Android 8.0 or newer.
+3. In the app, tap **Enable keyboard**, then **Choose keyboard**.
+
+## How to use
+| Button | Action |
+|---|---|
+| Language name | Next typing layout |
+| Aa | Next font style |
+| →xx | Translation target language |
+| Translate | Translate selected text, or text before the cursor |
+| 🔊 | Read the text aloud |
+| 🎨 | Next theme |
+| 😀 / 📋 | Emoji / clipboard history |
+
+## Privacy
+- The keyboard code does not send what you type to a server.
+- The ML Kit library adds internet permission and downloads language models on first use. See Google's ML Kit terms for the data the library itself collects.
+- Clipboard items marked sensitive are not saved. Not every app marks them.
