@@ -24,6 +24,8 @@ import java.util.Date
 import java.text.SimpleDateFormat
 import android.media.AudioManager
 import android.util.Base64
+import android.content.Intent
+import org.json.JSONArray
 import java.security.SecureRandom
 import java.io.File
 import android.graphics.Bitmap
@@ -189,6 +191,7 @@ class KeyboardService : InputMethodService() {
         key(tools, "▶") { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT) }
         key(tools, "All") { currentInputConnection?.performContextMenuAction(android.R.id.selectAll) }
         key(tools, "Copy") { currentInputConnection?.performContextMenuAction(android.R.id.copy) }
+        key(tools, "⚡") { panel = if (panel == 7) 0 else 7; draw() }
         key(tools, "🧰") { panel = if (panel == 3) 0 else 3; draw() }
         key(tools, "Paste") { currentInputConnection?.performContextMenuAction(android.R.id.paste) }
         if (panel == 1) {
@@ -221,6 +224,7 @@ class KeyboardService : InputMethodService() {
         if (panel == 4) { themePanel(); return }
         if (panel == 5) { extraPanel(); return }
         if (panel == 6) { symbolPanel(); return }
+        if (panel == 7) { shortcutPanel(); return }
         val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*\"':;!?")
                    else if (shift) languages[lang].shifted else languages[lang].rows
         rows.forEachIndexed { i, chars ->
@@ -465,6 +469,23 @@ class KeyboardService : InputMethodService() {
             "Random" to { insert((1..100).random().toString()) },
             "Coin" to { insert(listOf("Heads", "Tails").random()) })
         row("ABC" to { panel = 0; draw() })
+    }
+
+    // Saved phrases: tap once to type one. Sending is still up to you.
+    private fun shortcutPanel() {
+        val saved = JSONArray(prefs.getString("shortcuts", "[]"))
+        (0 until saved.length()).chunked(4).forEach { line ->
+            val r = newRow()
+            line.forEach { i ->
+                val item = saved.getJSONObject(i)
+                key(r, item.getString("name")) { insert(item.getString("text")) }
+            }
+        }
+        val last = newRow()
+        key(last, "ABC") { panel = 0; draw() }
+        key(last, "+ Add shortcut", 2f) {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     private fun styled(c: Char): String {

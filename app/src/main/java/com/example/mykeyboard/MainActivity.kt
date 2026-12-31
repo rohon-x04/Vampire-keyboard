@@ -9,6 +9,9 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import android.widget.ScrollView
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 class MainActivity : Activity() {
@@ -40,7 +43,47 @@ class MainActivity : Activity() {
             setOnClickListener { File(filesDir, "background").delete() }
         })
         root.addView(EditText(this).apply { hint = "3. Test here" })
-        setContentView(root)
+        val name = EditText(this).apply { hint = "Shortcut name, e.g. Morning"; maxLines = 1 }
+        val phrase = EditText(this).apply { hint = "Text to type" }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val prefs = getSharedPreferences("kb", MODE_PRIVATE)
+        fun saved() = JSONArray(prefs.getString("shortcuts", "[]"))
+        fun refresh() {
+            list.removeAllViews()
+            val items = saved()
+            for (i in 0 until items.length()) {
+                list.addView(Button(this).apply {
+                    text = "Delete: " + items.getJSONObject(i).getString("name")
+                    setOnClickListener {
+                        val now = saved()
+                        now.remove(i)
+                        prefs.edit().putString("shortcuts", now.toString()).apply()
+                        refresh()
+                    }
+                })
+            }
+        }
+        root.addView(name)
+        root.addView(phrase)
+        root.addView(Button(this).apply {
+            text = "Save shortcut"
+            setOnClickListener {
+                val items = saved()
+                val label = name.text.toString().trim()
+                if (label.isEmpty() || phrase.text.isEmpty() || items.length() >= 16) {
+                    Toast.makeText(context, "Fill both boxes (16 shortcuts at most)", Toast.LENGTH_SHORT).show()
+                } else {
+                    items.put(JSONObject().put("name", label).put("text", phrase.text.toString()))
+                    prefs.edit().putString("shortcuts", items.toString()).apply()
+                    name.text.clear()
+                    phrase.text.clear()
+                    refresh()
+                }
+            }
+        })
+        root.addView(list)
+        refresh()
+        setContentView(ScrollView(this).apply { addView(root) })
     }
 
     @Deprecated("Simple picker callback")

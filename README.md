@@ -20,6 +20,8 @@ An Android keyboard written in Kotlin.
 
 - More tools: kaomoji, currency, math and arrow panels, reverse, strikethrough, underline, spaced text, Morse, binary, Base64 encode and decode, sort lines, unique lines, clean spaces, snake_case, hashtags, password, random number, coin flip
 
+- Shortcut grid: up to 16 saved phrases, added in the app
+
 ## Build
 1. Open this folder in Android Studio and let it sync.
 2. Run it on a device with Android 8.0 or newer.
