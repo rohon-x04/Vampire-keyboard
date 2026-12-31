@@ -149,6 +149,10 @@ class MainActivity : Activity() {
             startActivity(Intent(this, ThemeActivity::class.java))
         }, match().apply { topMargin = dp(22); bottomMargin = dp(18) })
 
+        page.addView(glowButton("⚙   KEYBOARD SETTINGS     ›") {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }, match().apply { bottomMargin = dp(12) })
+
         page.addView(TextView(this).apply {
             text = "VAMPIRE KEYBOARD  •  MADE FOR YOUR STYLE"
             textSize = 10f
