@@ -22,6 +22,10 @@ An Android keyboard written in Kotlin.
 
 - Shortcut grid: up to 16 saved phrases, added in the app
 
+- Look and style: glass UI, key borders, press effect, big letters, key shape and gap
+
+- RGB glow, app icon and a restyled app screen
+
 ## Build
 1. Open this folder in Android Studio and let it sync.
 2. Run it on a device with Android 8.0 or newer.

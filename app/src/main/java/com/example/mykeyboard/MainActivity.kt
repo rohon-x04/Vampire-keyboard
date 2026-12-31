@@ -9,6 +9,9 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import android.widget.TextView
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.widget.ScrollView
 import org.json.JSONArray
 import org.json.JSONObject
@@ -62,6 +65,7 @@ class MainActivity : Activity() {
                     }
                 })
             }
+            style(list)
         }
         root.addView(name)
         root.addView(phrase)
@@ -83,9 +87,41 @@ class MainActivity : Activity() {
         })
         root.addView(list)
         refresh()
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#12080A"))
+            addView(root)
+        })
+        root.addView(TextView(this).apply {
+            text = "🦇 Vampire Keyboard"
+            textSize = 26f
+            setTextColor(Color.WHITE)
+            setPadding(0, 0, 0, 32)
+        }, 0)
+        style(root)
     }
 
+    private fun style(group: LinearLayout) {
+        for (i in 0 until group.childCount) {
+            val view = group.getChildAt(i)
+            if (view is LinearLayout) style(view)
+            val card = GradientDrawable().apply { cornerRadius = 32f }
+            if (view is EditText) {
+                card.setColor(Color.parseColor("#2B1418"))
+                view.setTextColor(Color.WHITE)
+                view.setHintTextColor(Color.parseColor("#A08A8E"))
+                view.setPadding(36, 32, 36, 32)
+            } else if (view is Button) {
+                card.setColor(Color.parseColor("#C62842"))
+                view.setTextColor(Color.WHITE)
+                view.isAllCaps = false
+                view.stateListAnimator = null
+            } else continue
+            view.background = card
+            (view.layoutParams as LinearLayout.LayoutParams).setMargins(0, 12, 0, 12)
+        }
+    }
+
+    // style() also runs after shortcut buttons are rebuilt
     @Deprecated("Simple picker callback")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val uri = data?.data

@@ -24,6 +24,9 @@ import java.util.Date
 import java.text.SimpleDateFormat
 import android.media.AudioManager
 import android.util.Base64
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.StateListAnimator
 import android.content.Intent
 import org.json.JSONArray
 import java.security.SecureRandom
@@ -113,7 +116,7 @@ class KeyboardService : InputMethodService() {
     private var lastShift = 0L
     private var lastSpace = 0L
     private val prefs by lazy { getSharedPreferences("kb", MODE_PRIVATE) }
-    private fun on(name: String) = prefs.getBoolean(name, name == "vibrate" || name == "autocap")
+    private fun on(name: String) = prefs.getBoolean(name, name == "vibrate" || name == "autocap" || name == "anim")
     private var hasPicture = false
     private var panel = 0 // 0 letters, 1 emoji, 2 clipboard
     private val clips = mutableListOf<String>() // kept in memory only
@@ -168,11 +171,15 @@ class KeyboardService : InputMethodService() {
 
     private fun draw() {
         root.removeAllViews()
+        glows.clear()
         val picture = File(filesDir, "background")
         val bitmap = if (picture.exists()) BitmapFactory.decodeFile(picture.path,
             BitmapFactory.Options().apply { inSampleSize = 2 }) else null
         hasPicture = bitmap != null
-        if (bitmap == null) root.setBackgroundColor(color(0)) else root.background = CropDrawable(bitmap)
+        if (bitmap != null) root.background = CropDrawable(bitmap)
+        else if (on("glass")) root.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(color(3), color(0), color(1), color(3)))
+        else root.setBackgroundColor(color(0))
         val bar = newRow()
         key(bar, languages[lang].label, 2f) { lang = (lang + 1) % languages.size; shift = false; draw() }
         val fontName = when (style) { 0 -> "Aa"; 1 -> "ᴀᴀ"; else -> fonts[style - 2].first }
@@ -222,6 +229,7 @@ class KeyboardService : InputMethodService() {
             "1234567890".forEach { n -> key(numbers, n.toString()) { currentInputConnection?.commitText(n.toString(), 1) } }
         }
         if (panel == 4) { themePanel(); return }
+        if (panel == 8) { lookPanel(); return }
         if (panel == 5) { extraPanel(); return }
         if (panel == 6) { symbolPanel(); return }
         if (panel == 7) { shortcutPanel(); return }
@@ -265,14 +273,17 @@ class KeyboardService : InputMethodService() {
             else -> color(1)
         }
         val shape = GradientDrawable().apply {
-            setColor(if (hasPicture) (fill and 0x00FFFFFF) or (0xB0 shl 24) else fill)
-            cornerRadius = dp(if (inToolbar) 18 else 8).toFloat()
+            val alpha = if (on("glass")) (if (fill == color(3)) 0xB0 else 0x55) else if (hasPicture) 0xB0 else 0xFF
+            setColor((fill and 0x00FFFFFF) or (alpha shl 24))
+            if (on("rgb")) glows.add(this)
+            if (on("glass") || on("border")) setStroke(dp(1), if (on("glass")) 0x70FFFFFF else color(3))
+            cornerRadius = dp(if (inToolbar) 18 else listOf(8, 22, 2)[prefs.getInt("shape", 0)]).toFloat()
         }
         val view = TextView(this).apply {
             text = label
             gravity = Gravity.CENTER
             maxLines = 1
-            textSize = if (inToolbar) 13f else if (label.length > 2) 15f else 21f
+            textSize = if (inToolbar) 13f else if (label.length > 2) 15f else if (on("big")) 25f else 21f
             setTextColor(if (fill == color(3)) Color.WHITE else color(4))
             background = RippleDrawable(ColorStateList.valueOf(0x55888888), shape, null)
             setOnClickListener {
@@ -283,8 +294,17 @@ class KeyboardService : InputMethodService() {
             }
         }
         if (label == "⌫") holdToRepeat(view, action)
+        // Keys shrink a little while pressed
+        if (on("anim")) view.stateListAnimator = StateListAnimator().apply {
+            fun scale(to: Float) = ObjectAnimator.ofPropertyValuesHolder(view,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, to),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, to)).setDuration(60)
+            addState(intArrayOf(android.R.attr.state_pressed), scale(0.9f))
+            addState(intArrayOf(), scale(1f))
+        }
         row.addView(view, LinearLayout.LayoutParams(0, dp(if (inToolbar) 36 else prefs.getInt("height", 50)), weight)
-            .apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
+            .apply { val gap = prefs.getInt("gap", 2)
+                setMargins(dp(gap), dp(gap + 1), dp(gap), dp(gap + 1)) })
     }
 
     // Holding delete keeps deleting
@@ -420,7 +440,31 @@ class KeyboardService : InputMethodService() {
                 }
             }
         }
-        key(newRow(), "ABC") { panel = 0; draw() }
+        val last = newRow()
+        key(last, "ABC") { panel = 0; draw() }
+        key(last, "✨ Look & style", 2f) { panel = 8; draw() }
+    }
+
+    private fun lookPanel() {
+        fun row(vararg items: Pair<String, () -> Unit>) {
+            val r = newRow()
+            items.forEach { (label, action) -> key(r, label, 1f, action) }
+        }
+        fun toggle(label: String, name: String): Pair<String, () -> Unit> =
+            (if (on(name)) "✓ $label" else label) to {
+                prefs.edit().putBoolean(name, !on(name)).apply(); draw()
+            }
+        fun cycle(label: String, name: String, default: Int, values: List<Int>) {
+            val next = values[(values.indexOf(prefs.getInt(name, default)) + 1) % values.size]
+            prefs.edit().putInt(name, next).apply()
+            draw()
+        }
+        val shape = listOf("Rounded", "Pill", "Square")[prefs.getInt("shape", 0)]
+        row(toggle("Glass UI", "glass"), toggle("Borders", "border"), toggle("RGB glow", "rgb"))
+        row(toggle("Press effect", "anim"), toggle("Big letters", "big"))
+        row("Shape: $shape" to { cycle("Shape", "shape", 0, listOf(0, 1, 2)) },
+            "Key gap: ${prefs.getInt("gap", 2)}" to { cycle("Gap", "gap", 2, listOf(1, 2, 3, 4)) })
+        row("Themes" to { panel = 4; draw() }, "ABC" to { panel = 0; draw() })
     }
 
     private fun symbolPanel() {
@@ -486,6 +530,28 @@ class KeyboardService : InputMethodService() {
         key(last, "+ Add shortcut", 2f) {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
+    }
+
+    private val glows = mutableListOf<GradientDrawable>()
+    private val glow = object : Runnable {
+        override fun run() {
+            val hue = (System.currentTimeMillis() / 15 % 360).toFloat()
+            glows.forEachIndexed { i, key ->
+                key.setStroke(dp(2), Color.HSVToColor(floatArrayOf((hue + i * 8) % 360, 0.9f, 1f)))
+            }
+            root.postDelayed(this, 80)
+        }
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        if (::root.isInitialized) { root.removeCallbacks(glow); root.post(glow) }
+    }
+
+    // Stop animating when the keyboard is hidden, to save battery
+    override fun onWindowHidden() {
+        if (::root.isInitialized) root.removeCallbacks(glow)
+        super.onWindowHidden()
     }
 
     private fun styled(c: Char): String {
