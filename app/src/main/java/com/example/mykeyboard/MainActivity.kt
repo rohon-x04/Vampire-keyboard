@@ -45,6 +45,10 @@ class MainActivity : Activity() {
             text = "Remove picture"
             setOnClickListener { File(filesDir, "background").delete() }
         })
+        root.addView(Button(this).apply {
+            text = "🎨 Themes"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ThemeActivity::class.java)) }
+        })
         root.addView(EditText(this).apply { hint = "3. Test here" })
         val name = EditText(this).apply { hint = "Shortcut name, e.g. Morning"; maxLines = 1 }
         val phrase = EditText(this).apply { hint = "Text to type" }

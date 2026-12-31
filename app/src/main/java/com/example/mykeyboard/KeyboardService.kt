@@ -112,35 +112,12 @@ class KeyboardService : InputMethodService() {
         listOf("#2B0803", "#090711", "#2B0803", "#FF7A18", "#FFFFFF"),
         listOf("#080D2B", "#090711", "#080D2B", "#8C7BFF", "#FFFFFF"),
         listOf("#03252C", "#090711", "#03252C", "#31E8E8", "#FFFFFF")
-    )
-    private val themeNames = listOf(
-        "🦇\nMidnight Purple",
-        "⚡\nElectric Blue",
-        "👑\nRoyal Gold",
-        "💗\nPink Neon",
-        "🩸\nBlood Red",
-        "🌌\nGalaxy Dark",
-        "🌸\nSakura Dream",
-        "💚\nMatrix Hacker",
-        "❄️\nIcy Cyan",
-        "🔥\nDark Crimson",
-        "🖤\nAnime Black",
-        "❄️\nWinter Frost",
-        "☘️\nNeon Green",
-        "🌹\nRose Gold",
-        "🌅\nSunset Dream",
-        "🪽\nDark Angel",
-        "💀\nHorror Red",
-        "🏙️\nCyberpunk",
-        "🌸\nSakura Night",
-        "🐉\nDragon Fire",
-        "⭐\nStarry Night",
-        "🦋\nAqua Dream"
-    )
+    ) + Themes.extra
     private var art: Pair<Int, Bitmap>? = null
 
     private fun themeArt(): Bitmap {
         art?.let { if (it.first == theme) return it.second }
+        if (theme >= Themes.ART) return Themes.paint(theme).also { art = theme to it }
         val id = resources.getIdentifier("theme_$theme", "drawable", packageName)
         return BitmapFactory.decodeResource(resources, id).also { art = theme to it }
     }
@@ -195,6 +172,7 @@ class KeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        theme = prefs.getInt("theme", 0).coerceIn(themes.indices)
         capsLock = false
         symbols = false
         autoCaps()
@@ -210,7 +188,7 @@ class KeyboardService : InputMethodService() {
             BitmapFactory.Options().apply { inSampleSize = 2 }) else null
         hasPicture = bitmap != null
         // Your own picture wins; otherwise the theme artwork, darkened so keys stay readable
-        root.background = CropDrawable(bitmap ?: themeArt(), if (bitmap != null) 0 else 0x66)
+        root.background = CropDrawable(bitmap ?: themeArt(), if (bitmap != null || theme >= Themes.ART) 0 else 0x66)
         val bar = newRow()
         key(bar, languages[lang].label, 2f) { lang = (lang + 1) % languages.size; shift = false; draw() }
         val fontName = when (style) { 0 -> "Aa"; 1 -> "ᴀᴀ"; else -> fonts[style - 2].first }
@@ -219,8 +197,7 @@ class KeyboardService : InputMethodService() {
         key(bar, "Translate", 2f) { translate() }
         key(bar, "🔊") { speak() }
         key(bar, "🎨") {
-            panel = if (panel == 4) 0 else 4
-            draw()
+            openThemes()
         }
         val tools = newRow()
         key(tools, if (panel == 1) "ABC" else "😀") { panel = if (panel == 1) 0 else 1; draw() }
@@ -259,7 +236,6 @@ class KeyboardService : InputMethodService() {
             val numbers = newRow()
             "1234567890".forEach { n -> key(numbers, n.toString()) { currentInputConnection?.commitText(n.toString(), 1) } }
         }
-        if (panel == 4) { themePanel(); return }
         if (panel == 8) { lookPanel(); return }
         if (panel == 5) { extraPanel(); return }
         if (panel == 6) { symbolPanel(); return }
@@ -455,35 +431,13 @@ class KeyboardService : InputMethodService() {
                 prefs.edit().putInt("height", if (h >= 58) 42 else h + 8).apply(); draw()
             },
             "ABC" to { panel = 0; draw() })
-        row("More tools ➜" to { panel = 5; draw() })
+        row("More tools ➜" to { panel = 5; draw() }, "✨ Look & style" to { panel = 8; draw() })
     }
 
     private var symbolSet = ""
 
-    private fun themePanel() {
-        themes.indices.chunked(4).forEach { line ->
-            val r = newRow()
-            line.forEach { n ->
-                key(r, (if (n == theme) "✓ " else "") + themeNames[n]) {
-                    theme = n
-                    prefs.edit().putInt("theme", n).apply()
-                    draw()
-                }
-                (r.getChildAt(r.childCount - 1) as TextView).apply {
-                    val neon = Color.parseColor(themes[n][3])
-                    background = GradientDrawable().apply {
-                        setColor(Color.parseColor(themes[n][1])); cornerRadius = dp(10).toFloat()
-                        setStroke(dp(2), neon)
-                    }
-                    setTextColor(neon)
-                    maxLines = 2
-                    textSize = 11f
-                }
-            }
-        }
-        val last = newRow()
-        key(last, "ABC") { panel = 0; draw() }
-        key(last, "✨ Look & style", 2f) { panel = 8; draw() }
+    private fun openThemes() {
+        startActivity(Intent(this, ThemeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun lookPanel() {
@@ -505,7 +459,7 @@ class KeyboardService : InputMethodService() {
         row(toggle("Press effect", "anim"), toggle("Big letters", "big"))
         row("Shape: $shape" to { cycle("Shape", "shape", 0, listOf(0, 1, 2)) },
             "Key gap: ${prefs.getInt("gap", 2)}" to { cycle("Gap", "gap", 2, listOf(1, 2, 3, 4)) })
-        row("Themes" to { panel = 4; draw() }, "ABC" to { panel = 0; draw() })
+        row("Themes" to { openThemes() }, "ABC" to { panel = 0; draw() })
     }
 
     private fun symbolPanel() {
