@@ -62,6 +62,21 @@ class SettingsActivity : Activity() {
         page.addView(button("🎨   OPEN THEME GALLERY") {
             startActivity(android.content.Intent(this, ThemeActivity::class.java))
         })
+        page.addView(section("KEYBOARD TOOLBAR", "Choose the order of buttons shown above your keys"))
+        page.addView(TextView(this).apply {
+            text = "Use the arrows to move buttons. Your layout is saved automatically."
+            textSize = 11f
+            setTextColor(muted)
+            setPadding(dp(2), 0, 0, dp(9))
+        })
+        val toolbarList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(toolbarList, match())
+        renderToolbarOrder(toolbarList)
+        page.addView(button("↺   RESET TOOLBAR ORDER") {
+            prefs.edit().remove("toolbar_order").apply()
+            renderToolbarOrder(toolbarList)
+        })
+
         page.addView(TextView(this).apply {
             text = "Settings are saved automatically and apply to the keyboard the next time it redraws."
             textSize = 11f
@@ -70,6 +85,70 @@ class SettingsActivity : Activity() {
             setPadding(dp(8), dp(18), dp(8), dp(4))
         })
         setContentView(scroll)
+    }
+
+    private val toolbarItems = listOf(
+        "language" to "🌐  Language", "font" to "𝑨  Font styles",
+        "target" to "⇄  Translate target", "translate" to "Translate",
+        "speak" to "🔊  Text to speech", "theme" to "🎨  Themes",
+        "emoji" to "😀  Emoji", "clipboard" to "📋  Clipboard",
+        "left" to "◀  Cursor left", "right" to "▶  Cursor right",
+        "select" to "Select all", "copy" to "Copy",
+        "shortcuts" to "⚡  Shortcuts", "tools" to "🧰  Tools",
+        "paste" to "Paste", "settings" to "⚙  Settings"
+    )
+
+    private fun renderToolbarOrder(container: LinearLayout) {
+        container.removeAllViews()
+        val defaultOrder = toolbarItems.map { it.first }
+        val stored = prefs.getString("toolbar_order", defaultOrder.joinToString(",")).orEmpty()
+            .split(",").filter { id -> defaultOrder.contains(id) }.distinct()
+        val order = (stored + defaultOrder).distinct().toMutableList()
+        order.forEachIndexed { index, id ->
+            val title = toolbarItems.first { it.first == id }.second
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(7), dp(8), dp(7))
+                background = card()
+            }
+            row.addView(TextView(this).apply {
+                text = "${index + 1}.  $title"
+                textSize = 13f
+                setTextColor(Color.WHITE)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(TextView(this).apply {
+                text = "▲"
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setTextColor(accent)
+                setPadding(dp(9), dp(7), dp(9), dp(7))
+                isEnabled = index > 0
+                alpha = if (index > 0) 1f else .3f
+                setOnClickListener {
+                    val item = order.removeAt(index)
+                    order.add(index - 1, item)
+                    prefs.edit().putString("toolbar_order", order.joinToString(",")).apply()
+                    renderToolbarOrder(container)
+                }
+            })
+            row.addView(TextView(this).apply {
+                text = "▼"
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setTextColor(accent)
+                setPadding(dp(9), dp(7), dp(9), dp(7))
+                isEnabled = index < order.lastIndex
+                alpha = if (index < order.lastIndex) 1f else .3f
+                setOnClickListener {
+                    val item = order.removeAt(index)
+                    order.add(index + 1, item)
+                    prefs.edit().putString("toolbar_order", order.joinToString(",")).apply()
+                    renderToolbarOrder(container)
+                }
+            })
+            container.addView(row, match().apply { bottomMargin = dp(5) })
+        }
     }
 
     private fun section(title: String, subtitle: String) = LinearLayout(this).apply {

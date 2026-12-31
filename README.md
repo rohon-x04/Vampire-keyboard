@@ -2,18 +2,18 @@
 
 # 🦇 VAMPIRE KEYBOARD
 
-### 𝑻𝒚𝒑𝒆 𝒘𝒊𝒕𝒉 𝒂𝒏 𝒆𝒅𝒈𝒆. 𝑮𝒍𝒐𝒘 𝒘𝒊𝒕𝒉 𝒚𝒐𝒖𝒓 𝒐𝒘𝒏 𝒔𝒕𝒚𝒍𝒆.
+### 𝑻𝒚𝒑𝒆 𝒘𝒊𝒕𝒉 𝒂𝒏 𝒆𝒅𝒈𝒆.  𝑮𝒍𝒐𝒘 𝒘𝒊𝒕𝒉 𝒚𝒐𝒖𝒓 𝒐𝒘𝒏 𝒔𝒕𝒚𝒍𝒆.
 
-**A dark, neon-inspired Android keyboard built for personalisation, expressive text and everyday typing.**
+**A gothic-inspired Android keyboard with expressive text styles, language layouts and a customisable neon toolbar.**
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#requirements)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](#tech-stack)
-[![Version](https://img.shields.io/badge/version-0.3.1-ff4fa3?style=for-the-badge)](#changelog)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](#tech-stack)
+[![Version](https://img.shields.io/badge/version-0.4.0-ff4fa3?style=for-the-badge)](#changelog)
 [![License](https://img.shields.io/badge/license-MIT-c65cff?style=for-the-badge)](LICENSE)
 
-**Created by [@rohon_x04](https://github.com/rohon-x04) & [@vampire_x04](https://github.com/vampire-x04)**
+**Made by [rohon_x04](https://github.com/rohon-x04) & [vampire_x04](https://github.com/vampire-x04)**
 
-[Features](#-features) · [Themes](#-theme-universe) · [Fonts](#-text-styles--fonts) · [Install](#-installation) · [Privacy](#-privacy)
+[Features](#-features) · [Languages](#-language--typing) · [Styles](#-text-styles) · [Settings](#-personalisation) · [Install](#-installation) · [Privacy](#-privacy)
 
 </div>
 
@@ -21,189 +21,143 @@
 
 ## 🦇 About
 
-Vampire Keyboard is a custom Android input method with a gothic-dark visual identity, neon accents and a collection of tools designed to make typing more expressive. Choose an illustrated theme, adjust the keyboard layout, switch text styles, use quick editing tools or save phrases you type often.
+Vampire Keyboard is a custom Android input method built around a midnight-dark visual identity, neon accents and practical everyday typing tools. Personalise the keyboard with artwork, colour presets, key shapes and toolbar controls. Switch between supported language layouts and choose decorative Unicode text styles from the keyboard itself.
 
-> **Your keyboard. Your colours. Your way of typing.**
+> **Your keyboard. Your colours. Your language. Your style.**
 
 ## ✨ Features
 
-### 🎨 Personalisation
-- **22 illustrated artwork themes** inspired by neon, gothic, fantasy and cyberpunk aesthetics.
-- **9 solid-colour presets** and **9 gradient presets** — 40 built-in looks in total.
-- Add a personal image as the keyboard background and remove it whenever you want.
-- Customisable key shape: rounded, pill or square.
-- Adjustable key height and spacing.
-- Optional glass-style toolbar, RGB glow, press animation and larger key labels.
-
-### ⌨️ Everyday typing
+### ⌨️ Language & typing
+- Dedicated in-keyboard language picker.
 - English, Hindi, Bengali, Punjabi, Urdu, Arabic, Russian, Spanish and French layouts.
-- Optional number row and automatic capitalisation.
-- Optional double-space full stop, key sound and vibration.
-- Shift and caps-lock controls, backspace and symbol access.
-- Emoji panel and quick clipboard access.
-- Up to **16 saved shortcuts** for reusable phrases.
+- Quick language access from the toolbar.
+- Shift, caps lock, symbols and optional number row.
+- Automatic capitalisation and optional double-space full stop.
+- Cursor navigation, select all, copy and paste.
+- Emoji panel and clipboard history for ordinary, non-sensitive text.
 
-### 𝑻𝒆𝒙𝒕 𝒔𝒕𝒚𝒍𝒆𝒔 & fonts
-Cycle through **11 Unicode decorative text styles** from the keyboard toolbar:
+### 𝑨 Text styles
+- Eleven decorative Unicode text styles, plus normal text and small caps.
+- Font-style picker with selectable previews.
+- Choose a style from the keyboard toolbar.
+- Styles are Unicode characters, not installed system fonts. Some apps or devices may render certain characters differently.
 
-| Style | Preview |
-|---|---|
-| Bold | 𝐕𝐚𝐦𝐩𝐢𝐫𝐞 |
-| Bold italic | 𝑽𝒂𝒎𝒑𝒊𝒓𝒆 |
-| Script | 𝓥𝓪𝓶𝓹𝓲𝓻𝓮 |
-| Fraktur | 𝖁𝖆𝖒𝖕𝖎𝖗𝖊 |
-| Sans | 𝖵𝖺𝗆𝗉𝗂𝗋𝖾 |
-| Sans bold | 𝗩𝗮𝗺𝗽𝗶𝗿𝗲 |
-| Sans italic | 𝘝𝘢𝘮𝘱𝘪𝘳𝘦 |
-| Sans bold italic | 𝙑𝙖𝙢𝙥𝙞𝙧𝙚 |
-| Monospace | 𝚅𝚊𝚖𝚙𝚒𝚛𝚎 |
-| Fullwidth | Ｖａｍｐｉｒｅ |
-| Circled | Ⓥⓐⓜⓟⓘⓡⓔ |
+### 🎨 Theme universe
+- 22 illustrated artwork themes.
+- 9 solid-colour presets and 9 gradient presets.
+- Add a personal image as the keyboard background.
+- Rounded, pill and square key shapes.
+- Adjustable key height and spacing.
+- Optional glass appearance, RGB glow, larger key labels and press animation.
 
-*These are Unicode character styles, not installable system fonts. Appearance depends on the app and device font support; some characters may not be available everywhere.*
-
-### 🧰 Smart tools
-- Translate text with Google ML Kit Translation.
+### 🧰 Quick tools
+- Translation powered by Google ML Kit Translation.
 - Text-to-speech using voices available on the device.
-- Undo, redo, cut, copy, paste, select all and cursor navigation.
-- Uppercase, lowercase, title case, word count and character count.
+- Undo, redo, cut, copy, paste and select all (where supported by the target app).
+- Uppercase, lowercase, title case, reverse, word count and character count.
 - Insert current date and time.
-- Calculator for simple arithmetic expressions.
-- Kaomoji, currency symbols, mathematical symbols and arrows.
-- Reverse text, strikethrough, underline and spaced text.
-- Morse code, binary, Base64 encode/decode, sort lines, remove duplicate lines and clean spacing.
-- Create hashtags, generate a random number or password, and insert a coin-flip result.
+- Calculator for simple expressions.
+- Saved phrase shortcuts.
 
-## 🌌 Theme universe
+### ⚙️ Customisable toolbar
+- Dedicated two-row toolbar.
+- Reorder toolbar buttons from Keyboard Settings using the up/down controls.
+- Language, text styles, translation, speech, themes, emoji, clipboard, cursor controls, shortcuts, tools and paste.
+- Reset toolbar order to the default arrangement.
 
-| # | Theme | # | Theme |
-|---:|---|---:|---|
-| 01 | Midnight Purple | 12 | Winter Frost |
-| 02 | Electric Blue | 13 | Neon Green |
-| 03 | Royal Gold | 14 | Rose Gold |
-| 04 | Pink Neon | 15 | Sunset Dream |
-| 05 | Blood Red | 16 | Dark Angel |
-| 06 | Galaxy Dark | 17 | Horror Red |
-| 07 | Sakura Dream | 18 | Cyberpunk |
-| 08 | Matrix Hacker | 19 | Sakura Night |
-| 09 | Icy Cyan | 20 | Dragon Fire |
-| 10 | Dark Crimson | 21 | Starry Night |
-| 11 | Anime Black | 22 | Aqua Dream |
+## 🌍 Supported keyboard layouts
 
-Plus 9 solid palettes, 9 gradients and personal background images.
-
-## ⚙️ Settings studio
-
-| Category | Available controls |
+| Language | Layout label |
 |---|---|
-| Typing | Number row, auto capitalisation, double-space full stop |
-| Feedback | Key sound, vibration, press animation |
-| Appearance | Glass UI, RGB glow, larger key labels |
-| Key layout | Rounded / pill / square, key height, key spacing |
-| Themes | Open the theme gallery and choose artwork or colour presets |
+| English | English |
+| Hindi | हिन्दी |
+| Bengali | বাংলা |
+| Punjabi | ਪੰਜਾਬੀ |
+| Urdu | اردو |
+| Arabic | العربية |
+| Russian | Русский |
+| Spanish | Español |
+| French | Français |
 
-Preferences are stored locally with Android SharedPreferences and read by the keyboard service.
+The language picker changes the keyboard layout. Translation languages are a separate list and depend on Google ML Kit model support.
 
-## 📲 Installation
+## 🎨 Personalisation
 
-### Requirements
-- Android **8.0 (API 26) or newer**.
-- Java **17**.
-- Android Studio and Android SDK for a local build, or the included GitHub Actions workflow.
+Open **Keyboard Settings** to adjust:
+- Number row
+- Automatic capitalisation
+- Double-space full stop
+- Key sound and vibration
+- Press animation
+- Glass UI and RGB glow
+- Large key labels
+- Key shape, height and spacing
+- Toolbar button order
 
-### Build with Android Studio
-1. Clone this repository.
-2. Open the project folder in Android Studio.
-3. Allow Gradle sync and install any requested SDK components.
-4. Build and run the `app` configuration on a device or emulator.
-5. Open Vampire Keyboard, select **Enable keyboard**, then **Choose keyboard** in Android settings.
-6. Visit **Keyboard Settings** and **Explore Themes** to customise your setup.
+Open **Theme Gallery** to browse artwork, solid colours, gradients and personal backgrounds.
 
-### Build a debug APK from a terminal
+## 🚀 Installation
 
-With Java, Gradle and Android SDK configured:
+1. Build the project with Android Studio or a local Gradle 8.9 installation.
+2. Install the generated debug or release APK on your Android device.
+3. Open Vampire Keyboard and tap **Enable keyboard**.
+4. Select Vampire Keyboard in Android's input method picker.
+5. Open a text field and switch to Vampire Keyboard.
+6. Use the toolbar's language and text-style buttons to personalise typing.
+
+### Build from source
 
 ```bash
+git clone https://github.com/rohon-x04/Vampire-keyboard.git
+cd Vampire-keyboard
 gradle assembleDebug
 ```
 
-APK output:
+The debug APK is generated at:
 
 ```text
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### GitHub Actions
+On Termux, use a compatible Android SDK/Gradle environment or let the repository's GitHub Actions workflow build the APK.
 
-The workflow in `.github/workflows/build.yml` runs `gradle assembleDebug` on pushes and manual workflow dispatch. Check the **Actions** tab for build logs. A successful build publishes a GitHub Release containing the debug APK.
+## 🛡️ Privacy
 
-## 🛡️ Privacy notes
+Vampire Keyboard is an input method and can process text entered into other apps. Only enable a keyboard you trust. Avoid entering passwords or sensitive information into untrusted applications. Clipboard capture is kept in memory and skips content marked sensitive by Android; clipboard content is not intended to be uploaded by this app.
 
-- The keyboard's main typing, theme and shortcut features are designed to work locally on the device.
-- Clipboard items are held temporarily in memory; sensitive clipboard content is skipped when Android or the source app marks it as sensitive. Behaviour can vary by app and Android version.
-- Translation uses Google ML Kit. Translation models may be downloaded to the device; review Google's current ML Kit documentation and terms for details.
-- Text-to-speech uses services and voices installed on the device.
-- As with any third-party keyboard, avoid typing passwords or other sensitive information unless you trust the keyboard and device environment.
+Translation uses Google ML Kit. When translation is requested, the selected text is processed by the translation library and may require downloading a language model. Review the library's terms and privacy information before use.
 
 ## 🧱 Tech stack
 
-- **Language:** Kotlin
-- **Platform:** Android / `InputMethodService`
-- **UI:** Android native Views
-- **Preferences:** SharedPreferences
-- **Translation:** Google ML Kit Translation
-- **Build:** Gradle, GitHub Actions
+- Kotlin
+- Android SDK
+- Android InputMethodService
+- Google ML Kit Translation
+- Gradle Kotlin DSL
 
-## 🗂️ Project structure
+## 🗺️ Roadmap
 
-```text
-.
-├── .github/workflows/build.yml
-├── app/src/main/
-│   ├── java/com/example/mykeyboard/
-│   │   ├── MainActivity.kt       # Dashboard and shortcut manager
-│   │   ├── SettingsActivity.kt   # Keyboard settings
-│   │   ├── ThemeActivity.kt      # Theme gallery and custom images
-│   │   ├── Themes.kt             # Colour and gradient presets
-│   │   └── KeyboardService.kt    # Keyboard and typing tools
-│   ├── res/drawable-nodpi/       # Theme artwork and app icon art
-│   ├── res/mipmap-anydpi-v26/    # Launcher icon
-│   └── res/xml/                  # Input method metadata
-├── LICENSE
-└── README.md
-```
+- More keyboard layouts and improved language-specific punctuation.
+- Optional toolbar visibility controls.
+- More preview artwork and custom colour controls.
+- Additional accessibility and layout-size options.
 
-## 🧭 Roadmap ideas
+## 🤝 Credits
 
-Potential future improvements (not advertised as implemented yet):
-- User-selectable font packs using bundled, properly licensed font files.
-- Per-language keyboard layout preferences and a layout preview.
-- Export/import of theme and shortcut settings.
-- More accessibility options, including contrast and key-label sizing presets.
-- Optional sound packs and additional haptic patterns.
+**Made by [rohon_x04](https://github.com/rohon-x04) & [vampire_x04](https://github.com/vampire-x04)**
 
-## 📝 Changelog
+Thanks to everyone testing the keyboard and sharing feedback.
 
-### v0.3.1 — Documentation & build-fix patch
-- Expanded the README with the complete feature list, 11 Unicode text styles, theme catalogue, privacy notes and contributor credits.
-- Corrected the `TextView` single-line API call in `MainActivity.kt` to use `setSingleLine(false)`.
+## 📄 License
 
-### v0.3.0 — Settings & UI refresh
-- Added a dedicated Keyboard Settings screen.
-- Added controls for number row, auto caps, double-space period, sound and vibration.
-- Added appearance controls for glass UI, RGB glow, big letters, key shape, key height and spacing.
-- Added dashboard navigation to Settings.
-
-### v0.2.0 — Vampire UI refresh
-- Added a dark vampire dashboard and neon visual style.
-- Added the illustrated theme gallery and shortcut management improvements.
+This project is distributed under the license included in [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
 
-### 🦇 MADE WITH PASSION BY ROHON_X04 & VAMPIRE_X04
+**🦇 VAMPIRE KEYBOARD · v0.4.0**
 
-**VAMPIRE KEYBOARD · OWN YOUR STYLE · TYPE YOUR WAY**
+*Stay dark. Type bright.*
 
 </div>

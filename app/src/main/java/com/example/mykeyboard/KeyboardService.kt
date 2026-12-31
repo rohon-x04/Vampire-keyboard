@@ -176,6 +176,8 @@ class KeyboardService : InputMethodService() {
         capsLock = false
         symbols = false
         autoCaps()
+        lang = prefs.getInt("language_index", lang).coerceIn(languages.indices)
+        style = prefs.getInt("text_style", style).coerceIn(0, fonts.size + 1)
         panel = 0
         draw()
     }
@@ -189,26 +191,36 @@ class KeyboardService : InputMethodService() {
         hasPicture = bitmap != null
         // Your own picture wins; otherwise the theme artwork, darkened so keys stay readable
         root.background = CropDrawable(bitmap ?: themeArt(), if (bitmap != null || theme >= Themes.ART) 0 else 0x66)
-        val bar = newRow()
-        key(bar, languages[lang].label, 2f) { lang = (lang + 1) % languages.size; shift = false; draw() }
-        val fontName = when (style) { 0 -> "Aa"; 1 -> "ᴀᴀ"; else -> fonts[style - 2].first }
-        key(bar, fontName, 1.5f) { style = (style + 1) % (fonts.size + 2); draw() }
-        key(bar, "→" + targets[target], 1.5f) { target = (target + 1) % targets.size; draw() }
-        key(bar, "Translate", 2f) { translate() }
-        key(bar, "🔊") { speak() }
-        key(bar, "🎨") {
-            openThemes()
+        // The toolbar order is user-configurable from Settings. Unknown/duplicate IDs are ignored.
+        val toolbarActions = mapOf<String, Pair<String, () -> Unit>>(
+            "language" to (languages[lang].label to { panel = if (panel == 10) 0 else 10; draw() }),
+            "font" to ((when (style) { 0 -> "Aa"; 1 -> "ᴀᴀ"; else -> fonts[style - 2].first }) to { panel = if (panel == 9) 0 else 9; draw() }),
+            "target" to ("→${targets[target]}" to { target = (target + 1) % targets.size; draw() }),
+            "translate" to ("Translate" to { translate() }),
+            "speak" to ("🔊" to { speak() }),
+            "theme" to ("🎨" to { openThemes() }),
+            "emoji" to ((if (panel == 1) "ABC" else "😀") to { panel = if (panel == 1) 0 else 1; draw() }),
+            "clipboard" to ((if (panel == 2) "ABC" else "📋") to { panel = if (panel == 2) 0 else 2; draw() }),
+            "left" to ("◀" to { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT) }),
+            "right" to ("▶" to { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT) }),
+            "select" to ("All" to { currentInputConnection?.performContextMenuAction(android.R.id.selectAll) }),
+            "copy" to ("Copy" to { currentInputConnection?.performContextMenuAction(android.R.id.copy) }),
+            "shortcuts" to ("⚡" to { panel = if (panel == 7) 0 else 7; draw() }),
+            "tools" to ("🧰" to { panel = if (panel == 3) 0 else 3; draw() }),
+            "paste" to ("Paste" to { currentInputConnection?.performContextMenuAction(android.R.id.paste) }),
+            "settings" to ("⚙" to { startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
+        )
+        val defaultToolbar = "language,font,target,translate,speak,theme,emoji,clipboard,left,right,select,copy,shortcuts,tools,paste,settings"
+        val configured = prefs.getString("toolbar_order", defaultToolbar).orEmpty()
+            .split(",").filter { it in toolbarActions }.distinct()
+        val toolbarIds = (configured + defaultToolbar.split(",")).distinct()
+        toolbarIds.chunked(8).take(2).forEach { ids ->
+            val row = newRow()
+            ids.forEach { id ->
+                val item = toolbarActions[id] ?: return@forEach
+                key(row, item.first, if (id == "language" || id == "translate") 1.45f else 1f, item.second)
+            }
         }
-        val tools = newRow()
-        key(tools, if (panel == 1) "ABC" else "😀") { panel = if (panel == 1) 0 else 1; draw() }
-        key(tools, if (panel == 2) "ABC" else "📋") { panel = if (panel == 2) 0 else 2; draw() }
-        key(tools, "◀") { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT) }
-        key(tools, "▶") { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT) }
-        key(tools, "All") { currentInputConnection?.performContextMenuAction(android.R.id.selectAll) }
-        key(tools, "Copy") { currentInputConnection?.performContextMenuAction(android.R.id.copy) }
-        key(tools, "⚡") { panel = if (panel == 7) 0 else 7; draw() }
-        key(tools, "🧰") { panel = if (panel == 3) 0 else 3; draw() }
-        key(tools, "Paste") { currentInputConnection?.performContextMenuAction(android.R.id.paste) }
         if (panel == 1) {
             emojis.forEach { line ->
                 val row = newRow()
@@ -232,6 +244,8 @@ class KeyboardService : InputMethodService() {
             return
         }
         if (panel == 3) { toolPanel(); return }
+        if (panel == 9) { fontPanel(); return }
+        if (panel == 10) { languagePanel(); return }
         if (on("numbers") && !symbols) {
             val numbers = newRow()
             "1234567890".forEach { n -> key(numbers, n.toString()) { currentInputConnection?.commitText(n.toString(), 1) } }
@@ -267,6 +281,54 @@ class KeyboardService : InputMethodService() {
         key(bottom, "space", 4f) { space() }
         key(bottom, ".") { currentInputConnection?.commitText(".", 1) }
         key(bottom, "⏎", 1.5f) { sendKeyChar('\n') }
+    }
+
+
+    private fun languagePanel() {
+        val heading = newRow()
+        key(heading, "‹ ABC", 1f) { panel = 0; draw() }
+        key(heading, "CHOOSE LANGUAGE", 3f) {}
+        languages.chunked(3).forEach { group ->
+            val row = newRow()
+            group.forEach { language ->
+                key(row, (if (language == languages[lang]) "✓ " else "") + language.label, 1f) {
+                    lang = languages.indexOf(language)
+                    prefs.edit().putInt("language_index", lang).apply()
+                    shift = false
+                    symbols = false
+                    panel = 0
+                    draw()
+                }
+            }
+        }
+        val note = newRow()
+        key(note, "Long-press 🌐 or tap here to switch languages", 3f) {}
+    }
+
+    private fun fontPanel() {
+        val heading = newRow()
+        key(heading, "‹ ABC", 1f) { panel = 0; draw() }
+        key(heading, "FONT & TEXT STYLE", 3f) {}
+        val choices = listOf("Default" to 0, "Small caps" to 1) +
+            fonts.mapIndexed { index, font -> font.first to (index + 2) }
+        choices.chunked(3).forEach { group ->
+            val row = newRow()
+            group.forEach { (label, value) ->
+                val sample = when (value) {
+                    0 -> "Aa"
+                    1 -> "ᴀᴀ"
+                    else -> fonts[value - 2].first
+                }
+                key(row, (if (style == value) "✓ " else "") + sample, 1f) {
+                    style = value
+                    prefs.edit().putInt("text_style", style).apply()
+                    panel = 0
+                    draw()
+                }
+            }
+        }
+        val preview = newRow()
+        key(preview, "Preview: Vampire Keyboard", 3f) {}
     }
 
     private fun newRow() = LinearLayout(this).also { root.addView(it) }
