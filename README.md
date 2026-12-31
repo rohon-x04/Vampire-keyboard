@@ -9,7 +9,7 @@ An Android keyboard written in Kotlin.
 - 12 Unicode font styles (English letters only)
 - Translator (Google ML Kit, on device; not for Punjabi)
 - Text to voice (uses the voices installed on your phone)
-- 28 themes and a custom background picture
+- 7 neon themes and a custom background picture
 - Emoji panel
 - Clipboard history (last 5 items, kept in memory)
 - Cursor keys, select all, copy, paste
@@ -22,7 +22,7 @@ An Android keyboard written in Kotlin.
 
 - Shortcut grid: up to 16 saved phrases, added in the app
 
-- Look and style: glass UI, key borders, press effect, big letters, key shape and gap
+- Look and style: glass UI, press effect, big letters, key shape and gap
 
 - RGB glow, app icon and a restyled app screen
 

@@ -34,6 +34,11 @@ import java.io.File
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.graphics.drawable.LayerDrawable
+import kotlin.random.Random
 import android.graphics.ColorFilter
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -73,6 +78,32 @@ class CropDrawable(private val bitmap: Bitmap) : Drawable() {
     override fun getOpacity() = PixelFormat.OPAQUE
 }
 
+// Draws each theme's background and decoration
+class NeonDrawable(private val style: Int, private val base: Int, private val neon: Int) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun draw(canvas: Canvas) {
+        val w = bounds.width().toFloat()
+        val h = bounds.height().toFloat()
+        paint.shader = LinearGradient(0f, 0f, w, h, base, (neon and 0x00FFFFFF) or (0x60 shl 24), Shader.TileMode.CLAMP)
+        canvas.drawColor(base)
+        canvas.drawRect(0f, 0f, w, h, paint)
+        paint.shader = null
+        paint.color = (neon and 0x00FFFFFF) or (0x70 shl 24)
+        val mark = listOf("⚡", "☾", "♛", "♡", "✿", "★", "1\n0")[style]
+        val random = Random(style)
+        repeat(if (style == 6) 70 else 22) {
+            paint.textSize = h * (0.04f + random.nextFloat() * 0.09f)
+            val symbol = if (style == 6) listOf("0", "1").random(random) else mark
+            canvas.drawText(symbol, random.nextFloat() * w, random.nextFloat() * h, paint)
+        }
+    }
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(filter: ColorFilter?) {}
+    @Deprecated("Required by Drawable")
+    override fun getOpacity() = PixelFormat.OPAQUE
+}
+
 // Unicode start points for A and a
 private val fonts = listOf("𝐁𝐨𝐥𝐝" to (0x1D400 to 0x1D41A), "𝑩𝑰" to (0x1D468 to 0x1D482),
     "𝓢𝓬𝓻" to (0x1D4D0 to 0x1D4EA), "𝕱𝖗𝖆" to (0x1D56C to 0x1D586), "𝖲𝖺𝗇𝗌" to (0x1D5A0 to 0x1D5BA),
@@ -81,36 +112,18 @@ private val fonts = listOf("𝐁𝐨𝐥𝐝" to (0x1D400 to 0x1D41A), "𝑩𝑰
 
 class KeyboardService : InputMethodService() {
     // Theme: background, key, special key, accent, text
+    // background, key, special key, neon, text
     private val themes = listOf(
-        listOf("#12080A", "#2B1418", "#1E0D11", "#C62842", "#FFFFFF"), // Vampire
-        listOf("#0F1115", "#252932", "#191C23", "#4C8DFF", "#FFFFFF"), // Midnight
-        listOf("#E8EAEF", "#FFFFFF", "#CDD2DC", "#2563EB", "#16181D"), // Light
-        listOf("#000000", "#161616", "#0C0C0C", "#00A86B", "#FFFFFF")  // AMOLED
-        ,listOf("#1B1033", "#33215C", "#261845", "#A855F7", "#FFFFFF"), // Purple
-        listOf("#04201F", "#0E3B39", "#092C2B", "#14B8A6", "#FFFFFF"), // Ocean
-        listOf("#2A0F1C", "#4A1D33", "#381527", "#EC4899", "#FFFFFF"), // Pink
-        listOf("#1F1606", "#3D2E0D", "#2D2209", "#D97706", "#FFF7E0")  // Gold
-        ,listOf("#190909", "#421919", "#2C1010", "#C81C1C", "#FFFFFF")
-        ,listOf("#191109", "#422D19", "#2C1E10", "#C8721C", "#FFFFFF")
-        ,listOf("#191909", "#424219", "#2C2C10", "#C8C81C", "#FFFFFF")
-        ,listOf("#111909", "#2D4219", "#1E2C10", "#72C81C", "#FFFFFF")
-        ,listOf("#091909", "#194219", "#102C10", "#1CC81C", "#FFFFFF")
-        ,listOf("#091911", "#19422D", "#102C1E", "#1CC872", "#FFFFFF")
-        ,listOf("#091919", "#194242", "#102C2C", "#1CC8C8", "#FFFFFF")
-        ,listOf("#091119", "#192D42", "#101E2C", "#1C72C8", "#FFFFFF")
-        ,listOf("#090919", "#191942", "#10102C", "#1C1CC8", "#FFFFFF")
-        ,listOf("#110919", "#2D1942", "#1E102C", "#721CC8", "#FFFFFF")
-        ,listOf("#190919", "#421942", "#2C102C", "#C81CC8", "#FFFFFF")
-        ,listOf("#190911", "#42192D", "#2C101E", "#C81C72", "#FFFFFF")
-        ,listOf("#F6E4DE", "#FFFFFF", "#E8C5BA", "#B23F19", "#16181D")
-        ,listOf("#F6F6DE", "#FFFFFF", "#E8E8BA", "#B2B219", "#16181D")
-        ,listOf("#E4F6DE", "#FFFFFF", "#C5E8BA", "#3FB219", "#16181D")
-        ,listOf("#DEF6EA", "#FFFFFF", "#BAE8D1", "#19B266", "#16181D")
-        ,listOf("#DEF0F6", "#FFFFFF", "#BADCE8", "#198CB2", "#16181D")
-        ,listOf("#DEDEF6", "#FFFFFF", "#BABAE8", "#1919B2", "#16181D")
-        ,listOf("#F0DEF6", "#FFFFFF", "#DCBAE8", "#8C19B2", "#16181D")
-        ,listOf("#F6DEEA", "#FFFFFF", "#E8BAD1", "#B21966", "#16181D")
+        listOf("#020A18", "#06172C", "#08203C", "#14C8FF", "#FFFFFF"),
+        listOf("#0D0318", "#1C0830", "#260B42", "#C04BFF", "#FFFFFF"),
+        listOf("#120C02", "#221803", "#312204", "#FFC928", "#FFF3C4"),
+        listOf("#170210", "#2A0620", "#3A0A2C", "#FF2EA6", "#FFFFFF"),
+        listOf("#24081A", "#3A1029", "#4A1735", "#FF9ED2", "#FFF0F8"),
+        listOf("#08051C", "#120C30", "#1A1244", "#8B5CFF", "#FFFFFF"),
+        listOf("#010C05", "#03180B", "#052311", "#22FF77", "#C8FFD9")
     )
+    private val themeNames = listOf("⚡ Neon Blue", "👑 Purple", "💎 Gold", "♡ Pink",
+        "🌸 Sakura", "★ Anime", ">_ Matrix")
     private var theme = 0
     private var capsLock = false
     private var lastShift = 0L
@@ -176,10 +189,8 @@ class KeyboardService : InputMethodService() {
         val bitmap = if (picture.exists()) BitmapFactory.decodeFile(picture.path,
             BitmapFactory.Options().apply { inSampleSize = 2 }) else null
         hasPicture = bitmap != null
-        if (bitmap != null) root.background = CropDrawable(bitmap)
-        else if (on("glass")) root.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(color(3), color(0), color(1), color(3)))
-        else root.setBackgroundColor(color(0))
+        root.background = if (bitmap != null) CropDrawable(bitmap)
+            else NeonDrawable(theme, color(0), color(3))
         val bar = newRow()
         key(bar, languages[lang].label, 2f) { lang = (lang + 1) % languages.size; shift = false; draw() }
         val fontName = when (style) { 0 -> "Aa"; 1 -> "ᴀᴀ"; else -> fonts[style - 2].first }
@@ -273,10 +284,10 @@ class KeyboardService : InputMethodService() {
             else -> color(1)
         }
         val shape = GradientDrawable().apply {
-            val alpha = if (on("glass")) (if (fill == color(3)) 0xB0 else 0x55) else if (hasPicture) 0xB0 else 0xFF
+            val alpha = if (on("glass")) (if (fill == color(3)) 0x80 else 0x40) else if (hasPicture || fill == color(3)) 0x90 else 0xCC
             setColor((fill and 0x00FFFFFF) or (alpha shl 24))
             if (on("rgb")) glows.add(this)
-            if (on("glass") || on("border")) setStroke(dp(1), if (on("glass")) 0x70FFFFFF else color(3))
+            setStroke(dp(1) + 1, color(3))
             cornerRadius = dp(if (inToolbar) 18 else listOf(8, 22, 2)[prefs.getInt("shape", 0)]).toFloat()
         }
         val view = TextView(this).apply {
@@ -285,7 +296,14 @@ class KeyboardService : InputMethodService() {
             maxLines = 1
             textSize = if (inToolbar) 13f else if (label.length > 2) 15f else if (on("big")) 25f else 21f
             setTextColor(if (fill == color(3)) Color.WHITE else color(4))
-            background = RippleDrawable(ColorStateList.valueOf(0x55888888), shape, null)
+            val halo = GradientDrawable().apply {
+                cornerRadius = shape.cornerRadius + dp(2)
+                setStroke(dp(2), (color(3) and 0x00FFFFFF) or (0x45 shl 24))
+            }
+            val layers = LayerDrawable(if (on("rgb")) arrayOf(shape) else arrayOf(halo, shape))
+            if (!on("rgb")) layers.setLayerInset(1, dp(2), dp(2), dp(2), dp(2))
+            background = RippleDrawable(ColorStateList.valueOf(0x55888888), layers, null)
+            setShadowLayer(dp(5).toFloat(), 0f, 0f, color(3))
             setOnClickListener {
                 if (on("vibrate")) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (on("sound")) getSystemService(AudioManager::class.java)
@@ -423,20 +441,21 @@ class KeyboardService : InputMethodService() {
     private var symbolSet = ""
 
     private fun themePanel() {
-        themes.indices.chunked(7).forEach { line ->
+        themes.indices.chunked(2).forEach { line ->
             val r = newRow()
             line.forEach { n ->
-                key(r, if (n == theme) "✓" else "${n + 1}") {
+                key(r, (if (n == theme) "✓ " else "") + themeNames[n]) {
                     theme = n
                     prefs.edit().putInt("theme", n).apply()
                     draw()
                 }
-                // Each button previews its own theme
-                r.getChildAt(r.childCount - 1).apply {
+                (r.getChildAt(r.childCount - 1) as TextView).apply {
+                    val neon = Color.parseColor(themes[n][3])
                     background = GradientDrawable().apply {
-                        setColor(Color.parseColor(themes[n][3])); cornerRadius = dp(8).toFloat()
+                        setColor(Color.parseColor(themes[n][1])); cornerRadius = dp(10).toFloat()
+                        setStroke(dp(2), neon)
                     }
-                    (this as TextView).setTextColor(Color.WHITE)
+                    setTextColor(neon)
                 }
             }
         }
@@ -460,7 +479,7 @@ class KeyboardService : InputMethodService() {
             draw()
         }
         val shape = listOf("Rounded", "Pill", "Square")[prefs.getInt("shape", 0)]
-        row(toggle("Glass UI", "glass"), toggle("Borders", "border"), toggle("RGB glow", "rgb"))
+        row(toggle("Glass UI", "glass"), toggle("RGB glow", "rgb"))
         row(toggle("Press effect", "anim"), toggle("Big letters", "big"))
         row("Shape: $shape" to { cycle("Shape", "shape", 0, listOf(0, 1, 2)) },
             "Key gap: ${prefs.getInt("gap", 2)}" to { cycle("Gap", "gap", 2, listOf(1, 2, 3, 4)) })
@@ -631,7 +650,7 @@ class KeyboardService : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(ClipboardManager::class.java).addPrimaryClipChangedListener(clipListener)
-        theme = getSharedPreferences("kb", MODE_PRIVATE).getInt("theme", 0)
+        theme = getSharedPreferences("kb", MODE_PRIVATE).getInt("theme", 0).coerceIn(themes.indices)
         tts = TextToSpeech(this) { ttsReady = it == TextToSpeech.SUCCESS }
     }
 
