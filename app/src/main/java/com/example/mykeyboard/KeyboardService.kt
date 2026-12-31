@@ -62,7 +62,7 @@ private val languages = listOf(
 private val targets = listOf("en", "hi", "bn", "ur", "ar", "ru", "es", "fr", "de", "ta", "te", "mr", "gu", "kn", "zh", "ja", "ko", "pt")
 
 // Fills the keyboard with the picture without stretching it
-class CropDrawable(private val bitmap: Bitmap) : Drawable() {
+class CropDrawable(private val bitmap: Bitmap, private val dim: Int) : Drawable() {
     override fun draw(canvas: Canvas) {
         if (bounds.isEmpty) return
         val scale = maxOf(bounds.width().toFloat() / bitmap.width, bounds.height().toFloat() / bitmap.height)
@@ -71,32 +71,7 @@ class CropDrawable(private val bitmap: Bitmap) : Drawable() {
         val x = (bitmap.width - w) / 2
         val y = (bitmap.height - h) / 2
         canvas.drawBitmap(bitmap, Rect(x, y, x + w, y + h), bounds, null)
-    }
-    override fun setAlpha(alpha: Int) {}
-    override fun setColorFilter(filter: ColorFilter?) {}
-    @Deprecated("Required by Drawable")
-    override fun getOpacity() = PixelFormat.OPAQUE
-}
-
-// Draws each theme's background and decoration
-class NeonDrawable(private val style: Int, private val base: Int, private val neon: Int) : Drawable() {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    override fun draw(canvas: Canvas) {
-        val w = bounds.width().toFloat()
-        val h = bounds.height().toFloat()
-        paint.shader = LinearGradient(0f, 0f, w, h, base, (neon and 0x00FFFFFF) or (0x60 shl 24), Shader.TileMode.CLAMP)
-        canvas.drawColor(base)
-        canvas.drawRect(0f, 0f, w, h, paint)
-        paint.shader = null
-        paint.color = (neon and 0x00FFFFFF) or (0x70 shl 24)
-        val mark = listOf("⚡", "☾", "♛", "♡", "✿", "★", "1\n0")[style]
-        val random = Random(style)
-        repeat(if (style == 6) 70 else 22) {
-            paint.textSize = h * (0.04f + random.nextFloat() * 0.09f)
-            val symbol = if (style == 6) listOf("0", "1").random(random) else mark
-            canvas.drawText(symbol, random.nextFloat() * w, random.nextFloat() * h, paint)
-        }
+        canvas.drawColor(dim shl 24)
     }
     override fun setAlpha(alpha: Int) {}
     override fun setColorFilter(filter: ColorFilter?) {}
@@ -113,17 +88,62 @@ private val fonts = listOf("𝐁𝐨𝐥𝐝" to (0x1D400 to 0x1D41A), "𝑩𝑰
 class KeyboardService : InputMethodService() {
     // Theme: background, key, special key, accent, text
     // background, key, special key, neon, text
+    // background, key, special key, neon, text
     private val themes = listOf(
-        listOf("#020A18", "#06172C", "#08203C", "#14C8FF", "#FFFFFF"),
-        listOf("#0D0318", "#1C0830", "#260B42", "#C04BFF", "#FFFFFF"),
-        listOf("#120C02", "#221803", "#312204", "#FFC928", "#FFF3C4"),
-        listOf("#170210", "#2A0620", "#3A0A2C", "#FF2EA6", "#FFFFFF"),
-        listOf("#24081A", "#3A1029", "#4A1735", "#FF9ED2", "#FFF0F8"),
-        listOf("#08051C", "#120C30", "#1A1244", "#8B5CFF", "#FFFFFF"),
-        listOf("#010C05", "#03180B", "#052311", "#22FF77", "#C8FFD9")
+        listOf("#1B0638", "#090711", "#1B0638", "#A855F7", "#FFFFFF"),
+        listOf("#03152F", "#090711", "#03152F", "#00C8FF", "#FFFFFF"),
+        listOf("#241400", "#090711", "#241400", "#FFD34E", "#FFFFFF"),
+        listOf("#31051F", "#090711", "#31051F", "#FF3BBF", "#FFFFFF"),
+        listOf("#2B0309", "#090711", "#2B0309", "#FF263F", "#FFFFFF"),
+        listOf("#090B2E", "#090711", "#090B2E", "#8B5CFF", "#FFFFFF"),
+        listOf("#35102C", "#090711", "#35102C", "#FF91CE", "#FFFFFF"),
+        listOf("#001D0B", "#090711", "#001D0B", "#20FF72", "#FFFFFF"),
+        listOf("#062331", "#090711", "#062331", "#6FFAFF", "#FFFFFF"),
+        listOf("#260409", "#090711", "#260409", "#FF3D36", "#FFFFFF"),
+        listOf("#090710", "#090711", "#090710", "#B68AFF", "#FFFFFF"),
+        listOf("#071C36", "#090711", "#071C36", "#8EDCFF", "#FFFFFF"),
+        listOf("#061D08", "#090711", "#061D08", "#42FF4D", "#FFFFFF"),
+        listOf("#2B1018", "#090711", "#2B1018", "#FFB08C", "#FFFFFF"),
+        listOf("#35112A", "#090711", "#35112A", "#FF9B70", "#FFFFFF"),
+        listOf("#130B2D", "#090711", "#130B2D", "#B79AFF", "#FFFFFF"),
+        listOf("#1C0306", "#090711", "#1C0306", "#FF4141", "#FFFFFF"),
+        listOf("#18052E", "#090711", "#18052E", "#00E5FF", "#FFFFFF"),
+        listOf("#190B2C", "#090711", "#190B2C", "#FF79C8", "#FFFFFF"),
+        listOf("#2B0803", "#090711", "#2B0803", "#FF7A18", "#FFFFFF"),
+        listOf("#080D2B", "#090711", "#080D2B", "#8C7BFF", "#FFFFFF"),
+        listOf("#03252C", "#090711", "#03252C", "#31E8E8", "#FFFFFF")
     )
-    private val themeNames = listOf("⚡ Neon Blue", "👑 Purple", "💎 Gold", "♡ Pink",
-        "🌸 Sakura", "★ Anime", ">_ Matrix")
+    private val themeNames = listOf(
+        "🦇\nMidnight Purple",
+        "⚡\nElectric Blue",
+        "👑\nRoyal Gold",
+        "💗\nPink Neon",
+        "🩸\nBlood Red",
+        "🌌\nGalaxy Dark",
+        "🌸\nSakura Dream",
+        "💚\nMatrix Hacker",
+        "❄️\nIcy Cyan",
+        "🔥\nDark Crimson",
+        "🖤\nAnime Black",
+        "❄️\nWinter Frost",
+        "☘️\nNeon Green",
+        "🌹\nRose Gold",
+        "🌅\nSunset Dream",
+        "🪽\nDark Angel",
+        "💀\nHorror Red",
+        "🏙️\nCyberpunk",
+        "🌸\nSakura Night",
+        "🐉\nDragon Fire",
+        "⭐\nStarry Night",
+        "🦋\nAqua Dream"
+    )
+    private var art: Pair<Int, Bitmap>? = null
+
+    private fun themeArt(): Bitmap {
+        art?.let { if (it.first == theme) return it.second }
+        val id = resources.getIdentifier("theme_$theme", "drawable", packageName)
+        return BitmapFactory.decodeResource(resources, id).also { art = theme to it }
+    }
     private var theme = 0
     private var capsLock = false
     private var lastShift = 0L
@@ -189,8 +209,8 @@ class KeyboardService : InputMethodService() {
         val bitmap = if (picture.exists()) BitmapFactory.decodeFile(picture.path,
             BitmapFactory.Options().apply { inSampleSize = 2 }) else null
         hasPicture = bitmap != null
-        root.background = if (bitmap != null) CropDrawable(bitmap)
-            else NeonDrawable(theme, color(0), color(3))
+        // Your own picture wins; otherwise the theme artwork, darkened so keys stay readable
+        root.background = CropDrawable(bitmap ?: themeArt(), if (bitmap != null) 0 else 0x66)
         val bar = newRow()
         key(bar, languages[lang].label, 2f) { lang = (lang + 1) % languages.size; shift = false; draw() }
         val fontName = when (style) { 0 -> "Aa"; 1 -> "ᴀᴀ"; else -> fonts[style - 2].first }
@@ -284,7 +304,7 @@ class KeyboardService : InputMethodService() {
             else -> color(1)
         }
         val shape = GradientDrawable().apply {
-            val alpha = if (on("glass")) (if (fill == color(3)) 0x80 else 0x40) else if (hasPicture || fill == color(3)) 0x90 else 0xCC
+            val alpha = if (on("glass")) (if (fill == color(3)) 0x80 else 0x40) else if (fill == color(3)) 0x90 else 0xA8
             setColor((fill and 0x00FFFFFF) or (alpha shl 24))
             if (on("rgb")) glows.add(this)
             setStroke(dp(1) + 1, color(3))
@@ -441,7 +461,7 @@ class KeyboardService : InputMethodService() {
     private var symbolSet = ""
 
     private fun themePanel() {
-        themes.indices.chunked(2).forEach { line ->
+        themes.indices.chunked(4).forEach { line ->
             val r = newRow()
             line.forEach { n ->
                 key(r, (if (n == theme) "✓ " else "") + themeNames[n]) {
@@ -456,6 +476,8 @@ class KeyboardService : InputMethodService() {
                         setStroke(dp(2), neon)
                     }
                     setTextColor(neon)
+                    maxLines = 2
+                    textSize = 11f
                 }
             }
         }
