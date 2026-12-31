@@ -113,7 +113,7 @@ class MainActivity : Activity() {
             setHintTextColor(muted)
             setTextColor(Color.WHITE)
             textSize = 16f
-            singleLine = false
+            setSingleLine(false)
             minLines = 1
             maxLines = 3
             setPadding(dp(16), dp(14), dp(16), dp(14))
