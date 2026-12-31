@@ -11,46 +11,59 @@ import java.io.File
 
 class ThemeActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("kb", MODE_PRIVATE) }
-    private val active by lazy { File(filesDir, "background") } // picture in use
+    private val active by lazy { File(filesDir, "background") }
     private val saved by lazy { File(filesDir, "pictures").apply { mkdirs() } }
     private lateinit var scroll: ScrollView
+
+    private val names = listOf(
+        "Midnight Purple", "Electric Blue", "Royal Gold", "Pink Neon", "Blood Red",
+        "Galaxy Dark", "Sakura Dream", "Matrix Hacker", "Icy Cyan", "Dark Crimson",
+        "Anime Black", "Winter Frost", "Neon Green", "Rose Gold", "Sunset Dream",
+        "Dark Angel", "Horror Red", "Cyberpunk", "Sakura Night", "Dragon Fire",
+        "Starry Night", "Aqua Dream"
+    )
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (active.exists() && saved.list().isNullOrEmpty()) active.copyTo(File(saved, "first"))
-        scroll = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#0E0816")) }
+        scroll = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#080611")) }
         setContentView(scroll)
         draw()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun label(value: String, size: Float) = TextView(this).apply {
-        text = value
-        textSize = size
-        setTextColor(Color.WHITE)
-        setPadding(dp(4), dp(16), dp(4), dp(8))
-    }
-
     private fun draw() {
         val y = scroll.scrollY
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(32), dp(12), dp(32))
+            setPadding(dp(16), dp(22), dp(16), dp(30))
         }
-        page.addView(label("←  Theme", 26f).apply { setOnClickListener { finish() } })
+        page.addView(TextView(this).apply {
+            text = "‹   VAMPIRE KEYBOARD"
+            textSize = 23f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(0, 0, 0, dp(5))
+            setOnClickListener { finish() }
+        })
+        page.addView(TextView(this).apply {
+            text = "THEME GALLERY  •  FIND YOUR VIBE"
+            textSize = 11f
+            letterSpacing = .13f
+            setTextColor(Color.parseColor("#D36BFF"))
+            setPadding(0, 0, 0, dp(18))
+        })
 
         val current = if (active.exists()) -1 else prefs.getInt("theme", 0)
-        val inUse = prefs.getString("picture", "first")
-
-        page.addView(label("My themes", 15f))
-        val mine = mutableListOf(tile(null, "+", false) {
+        page.addView(section("MY BACKGROUNDS", "Use your own image as a keyboard background"))
+        val mine = mutableListOf(tile(null, "＋  Add picture", false) {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 1)
         })
         saved.listFiles()?.sortedBy { it.name }?.forEach { file ->
-            val chosen = current == -1 && file.name == inUse
-            val view = tile(load(file), if (chosen) "✓" else "", chosen) { use(file) }
+            val chosen = current == -1 && file.name == prefs.getString("picture", "first")
+            val view = tile(load(file), file.nameWithoutExtension.take(16), chosen) { use(file) }
             view.setOnLongClickListener {
                 file.delete()
                 if (chosen) active.delete()
@@ -62,69 +75,119 @@ class ThemeActivity : Activity() {
         }
         grid(page, mine)
 
-        fun section(title: String, indices: IntRange) {
-            page.addView(label(title, 15f))
-            grid(page, indices.map { i ->
-                tile(art(i), if (i == current) "✓" else "", i == current) {
-                    active.delete()
-                    prefs.edit().putInt("theme", i).apply()
-                    draw()
-                }
-            })
-        }
-        val colorsEnd = Themes.ART + Themes.colors.size
-        section("Vampire", 0 until Themes.ART)
-        section("Colors", Themes.ART until colorsEnd)
-        section("Gradients", colorsEnd until Themes.ART + Themes.extra.size)
+        page.addView(section("VAMPIRE ARTWORK", "22 illustrated keyboard backgrounds"))
+        grid(page, (0 until Themes.ART).map { i ->
+            tile(art(i), names.getOrElse(i) { "Theme ${i + 1}" }, i == current) {
+                active.delete()
+                prefs.edit().putInt("theme", i).apply()
+                draw()
+            }
+        })
 
+        val colorsEnd = Themes.ART + Themes.colors.size
+        page.addView(section("SOLID COLOURS", "Clean, minimal colour combinations"))
+        grid(page, (Themes.ART until colorsEnd).map { i ->
+            tile(art(i), colorName(i - Themes.ART), i == current) {
+                active.delete(); prefs.edit().putInt("theme", i).apply(); draw()
+            }
+        })
+        page.addView(section("GRADIENTS", "Smooth colour blends with a dark finish"))
+        grid(page, (colorsEnd until Themes.ART + Themes.extra.size).map { i ->
+            tile(art(i), "Gradient ${i - colorsEnd + 1}", i == current) {
+                active.delete(); prefs.edit().putInt("theme", i).apply(); draw()
+            }
+        })
+
+        page.addView(TextView(this).apply {
+            text = "Tap a theme to apply it • Long-press your pictures to remove"
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#8E7D9F"))
+            setPadding(0, dp(20), 0, dp(5))
+        })
         scroll.removeAllViews()
         scroll.addView(page)
         scroll.post { scroll.scrollTo(0, y) }
     }
 
+    private fun section(title: String, subtitle: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(2), dp(14), 0, dp(8))
+        addView(TextView(context).apply {
+            text = title
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = .06f
+            setTextColor(Color.WHITE)
+        })
+        addView(TextView(context).apply {
+            text = subtitle
+            textSize = 11f
+            setTextColor(Color.parseColor("#9F8DAF"))
+            setPadding(0, dp(3), 0, 0)
+        })
+    }
+
+    private fun colorName(i: Int) = listOf(
+        "Pearl Mint", "Deep Teal", "Clean Blue", "Steel Blue", "Ruby", "Emerald",
+        "Ocean", "Sky Blue", "Violet Black", "Purple Bloom", "Graphite", "Coffee",
+        "Slate", "Forest", "Deep Ocean", "Indigo", "Crimson", "Amber"
+    ).getOrElse(i) { "Colour ${i + 1}" }
+
     private fun art(i: Int): Bitmap? {
         if (i >= Themes.ART) return Themes.paint(i)
         val id = resources.getIdentifier("theme_$i", "drawable", packageName)
-        return BitmapFactory.decodeResource(resources, id, BitmapFactory.Options().apply { inSampleSize = 2 })
+        return if (id == 0) null else BitmapFactory.decodeResource(
+            resources, id, BitmapFactory.Options().apply { inSampleSize = 2 })
     }
 
     private fun load(file: File) =
         BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 4 })
 
     private fun grid(page: LinearLayout, tiles: List<FrameLayout>) {
-        val width = (resources.displayMetrics.widthPixels - dp(24)) / 3
-        tiles.chunked(3).forEach { line ->
-            val row = LinearLayout(this)
-            line.forEach {
-                row.addView(it, LinearLayout.LayoutParams(width - dp(8), width * 2 / 3)
+        val width = (resources.displayMetrics.widthPixels - dp(32)) / 2
+        tiles.chunked(2).forEach { line ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            line.forEach { tile ->
+                row.addView(tile, LinearLayout.LayoutParams(0, width * 3 / 4, 1f)
                     .apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
             }
+            if (line.size == 1) row.addView(android.view.View(this), LinearLayout.LayoutParams(0, width * 3 / 4, 1f))
             page.addView(row)
         }
     }
 
-    private fun tile(picture: Bitmap?, mark: String, chosen: Boolean, click: () -> Unit) =
+    private fun tile(picture: Bitmap?, title: String, chosen: Boolean, click: () -> Unit) =
         FrameLayout(this).apply {
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#1C1230"))
-                cornerRadius = dp(14).toFloat()
+                setColor(Color.parseColor("#1A1027"))
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(if (chosen) 2 else 1),
+                    if (chosen) Color.parseColor("#E36AFF") else Color.parseColor("#54336B"))
             }
             clipToOutline = true
             if (picture != null) addView(ImageView(context).apply {
                 setImageBitmap(picture)
                 scaleType = ImageView.ScaleType.CENTER_CROP
-            })
+            }, FrameLayout.LayoutParams(-1, -1))
+            else addView(TextView(context).apply {
+                text = "＋"
+                textSize = 38f
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#D36BFF"))
+            }, FrameLayout.LayoutParams(-1, -1))
             addView(TextView(context).apply {
-                text = mark
-                textSize = 28f
+                text = if (chosen) "✓  $title" else title
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
-                if (chosen) background = GradientDrawable().apply {
-                    setColor(0x66000000)
-                    setStroke(dp(3), Color.parseColor("#A855F7"))
-                    cornerRadius = dp(14).toFloat()
-                }
-            })
+                setPadding(dp(5), dp(8), dp(5), dp(8))
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0x00000000, 0xE6000000.toInt())
+                ).apply { cornerRadius = dp(12).toFloat() }
+            }, FrameLayout.LayoutParams(-1, dp(42), Gravity.BOTTOM))
             setOnClickListener { click() }
         }
 

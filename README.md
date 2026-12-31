@@ -2,7 +2,7 @@
 
 An Android keyboard written in Kotlin.
 
-> Early version: not yet tested.
+> UI refresh: dark vampire aesthetic with neon violet/pink accents, redesigned home screen, and an upgraded theme gallery.
 
 ## Features
 - Layouts: English, Hindi, Bengali, Punjabi, Urdu, Arabic, Russian, Spanish, French
@@ -25,6 +25,8 @@ An Android keyboard written in Kotlin.
 - Look and style: glass UI, press effect, big letters, key shape and gap
 
 - RGB glow, app icon and a restyled app screen
+- Refreshed home dashboard with setup cards, keyboard status panel, test field and shortcut manager
+- Redesigned theme gallery with labelled two-column artwork cards and clearer selected-theme borders
 
 ## Build
 1. Open this folder in Android Studio and let it sync.
